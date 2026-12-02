@@ -66,41 +66,8 @@ foreach ($items as $item) {
   <script src="app.js" defer></script>
 </head>
 <body>
-  <p>
-    Info: All your files are private, and you can only see them on this account. <br>
-    WARNING: I am not responsible for any lost content! Also, dont lose your password, because I cant recover it for you.
-  </p>
-    <form action="logout.php" method="post">
-    <?= fieldCsrf() ?>
-    <button>Log out</button> <-> Logged in as <strong><?= escape($user['username']) ?></strong>
-  </form>
-  </p>
-    <a href="camera.php">Open camera</a>
-  </p>
 
-  <p>
-    <input type="file" id="file-input" accept="image/*,video/*,audio/*" multiple>
-    <button id="upload-button">Upload</button>
-    <span id="upload-status"></span>
-  </p>
-
-  <form method="get">
-    <select name="type" onchange="this.form.submit()">
-      <option value="all" <?= selected($type === 'all') ?>>Everything</option>
-      <option value="photo" <?= selected($type === 'photo') ?>>Only photos</option>
-      <option value="video" <?= selected($type === 'video') ?>>Only videos</option>
-      <option value="audio" <?= selected($type === 'audio') ?>>Only audio</option>
-    </select>
-
-    <select name="group" onchange="this.form.submit()">
-      <option value="day" <?= selected($group === 'day') ?>>Per day</option>
-      <option value="3days" <?= selected($group === '3days') ?>>Per 3 days</option>
-      <option value="week" <?= selected($group === 'week') ?>>Per week</option>
-      <option value="month" <?= selected($group === 'month') ?>>Per month</option>
-      <option value="year" <?= selected($group === 'year') ?>>Per year</option>
-    </select>
-  </form>
-
+<div class="border">
   <?php if (count($items) === 0): ?>
     <p>No content yet.</p>
   <?php endif; ?>
@@ -169,6 +136,42 @@ foreach ($items as $item) {
     <?php endforeach; ?>
 
   </div>
+</div>
+
+    <p>
+    Info: All your files are private, and you can only see them on this account. <br>
+    WARNING: I am not responsible for any lost content! Also, dont lose your password, because I cant recover it for you.
+  </p>
+    <form action="logout.php" method="post">
+    <?= fieldCsrf() ?>
+    <button>Log out</button> <-> Logged in as <strong><?= escape($user['username']) ?></strong>
+  </form>
+  </p>
+    <a href="camera.php">Open camera</a>
+  </p>
+
+  <p>
+    <input type="file" id="file-input" accept="image/*,video/*,audio/*" multiple>
+    <button id="upload-button">Upload</button>
+    <span id="upload-status"></span>
+  </p>
+
+  <form method="get">
+    <select name="type" onchange="this.form.submit()">
+      <option value="all" <?= selected($type === 'all') ?>>Everything</option>
+      <option value="photo" <?= selected($type === 'photo') ?>>Only photos</option>
+      <option value="video" <?= selected($type === 'video') ?>>Only videos</option>
+      <option value="audio" <?= selected($type === 'audio') ?>>Only audio</option>
+    </select>
+
+    <select name="group" onchange="this.form.submit()">
+      <option value="day" <?= selected($group === 'day') ?>>Per day</option>
+      <option value="3days" <?= selected($group === '3days') ?>>Per 3 days</option>
+      <option value="week" <?= selected($group === 'week') ?>>Per week</option>
+      <option value="month" <?= selected($group === 'month') ?>>Per month</option>
+      <option value="year" <?= selected($group === 'year') ?>>Per year</option>
+    </select>
+  </form>
 
 </body>
 </html>
