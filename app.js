@@ -18,9 +18,9 @@ content.addEventListener('wheel', (event) => {
 
 for (const form of document.querySelectorAll('.delete-form')) {
   form.addEventListener('submit', (event) => {
-    const confirm = confirm('Delete this file? This cannot be undone.');
+    const isSure = confirm('Delete this file? This cannot be undone.');
 
-    if (!confirm) {
+    if (!isSure) {
       event.preventDefault();
     }
   });
