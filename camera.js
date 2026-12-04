@@ -1,20 +1,29 @@
 const preview = document.getElementById('preview');
 const previewContext = preview.getContext('2d', { willReadFrequently: true });
-const audioIndicator = document.getElementById('audio-indicator');
-const modeButtons = document.querySelectorAll('.mode-button');
-const styleSelect = document.getElementById('style-select');
-const switchButton = document.getElementById('switch-button');
-const cameraButton= document.getElementById('camera-button');
-const statusText = document.getElementById('camera-status');
-const lastCapture = document.getElementById('last-capture');
-const lastCaptureMedia = document.getElementById('last-capture-media');
-const saveButton = document.getElementById('save-button');
+const audioScreen = document.getElementById('audioScreen');
+const audioHint = document.getElementById('audioHint');
+const review = document.getElementById('review');
+const styleSelect = document.getElementById('styleSelect');
+const styleName = document.getElementById('styleName');
+const filmDate = document.getElementById('filmDate');
+const modeTitle = document.getElementById('modeTitle');
+const flipButton = document.getElementById('flipButton');
+const shutter = document.getElementById('shutter');
+const rec = document.getElementById('rec');
+const recTime = document.getElementById('recTime');
+const menuLabel = document.getElementById('menuLabel');
+const shutterLabel = document.getElementById('shutterLabel');
 
-const MAX_VIDEO_SIZE = 1920; // max width
+const MAX_VIDEO_SIZE = 1920; // longest width for videos
+const REVIEW_SECONDS = 2;
 
-let mode = 'photo'; // 1st mode: Photo, (Photo, Video, Audio)
-let facing = 'environment'; // what side it is facing (environment, user)
-let stream = null; // camera/microphone stream
+const MODES = ['photo', 'video', 'audio'];
+const MODE_LABEL = { photo: 'Photo', video: 'Movie', audio: 'Voice memo' };
+
+let mode = 'photo';
+let facing = 'environment'; // 'environment' = back camera, 'user' = front camera
+let stream = null; // camera/microphone
+let mirrored = false; // front camera: flip like a mirror
 
 const cameraVideo = document.createElement('video');
 cameraVideo.muted = true;
@@ -22,52 +31,233 @@ cameraVideo.playsInline = true;
 
 // Recording
 let recorder = null;
-let recordedChunk = [];
+let recordedChunks = [];
 let recordingStart = 0;
 let recordingThumbnail = null;
 let recordingTimer = null;
-
-// last captured file
 let lastFile = null;
-let lastFileUrl = null;
+let reviewTimer = null;
 
-styleDropdown();
+// Loads everything
+fillStyles();
+updateLabels();
+showFilmDate();
+setInterval(showFilmDate, 1000);
 requestAnimationFrame(drawFrame);
 startCamera();
 
-for (const button of modeButtons) {
-  button.addEventListener('click', () => {
-    if (isRecording()) {
-      return; // finishes the recording
-    }
+const actions = {
+  menu: () => Overlay.isOpen() ? Overlay.close() : Overlay.open('menuCamera'),
+  close: () => Overlay.close(),
+  shutter: () => pressShutter(),
+  flip: () => changeFacing(),
+  mode: () => changeMode(1),
+  style: () => changeStyle(1),
+  facing: () => changeFacing(),
+  save: () => { Overlay.close(); saveLast(); },
+};
 
-    mode = button.dataset.mode;
-
-    for (const other of modeButtons) {
-      other.classList.toggle('active', other === button);
-    }
-    updateShutterText();
-    startCamera();
-  });
-}
-
-switchButton.addEventListener('click', () => {
-  if (isRecording()) {
-    return;
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-action]');
+  if (button && actions[button.dataset.action]) {
+    actions[button.dataset.action]();
   }
-  facing = (facing === 'environment') ? 'user' : 'environment';
-  startCamera();
 });
 
-styleSelect.addEventListener('change', () => {
+Overlay.element.addEventListener('setting', (event) => {
+  const step = event.detail;
+  const setting = event.target.dataset.setting;
+  if (setting === 'mode') changeMode(step);
+  if (setting === 'style') changeStyle(step);
+  if (setting === 'facing') changeFacing();
+});
+
+new MutationObserver(() => {
+  menuLabel.textContent = document.body.classList.contains('has-overlay') ? 'Close' : 'Menu';
+}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+document.addEventListener('keydown', (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+  if (Overlay.isOpen()) {
+    Overlay.handleKey(event);
+    return;
+  }
+
+  const key = event.key;
+  if (key === 'Enter' || key === ' ') {
+    event.preventDefault();
+    if (!event.repeat) {
+      pressShutter();
+    }
+  } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    event.preventDefault();
+    changeStyle(key === 'ArrowLeft' ? -1 : 1);
+  } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+    event.preventDefault();
+    changeMode(key === 'ArrowUp' ? -1 : 1);
+  } else if (key === 'Escape' && !isRecording()) {
+    location.href = 'index.php';
+  }
+});
+
+// settings
+function changeMode(step) {
+  if (isRecording()) {
+    showNotice('Stop recording first');
+    return;
+  }
+  mode = MODES[(MODES.indexOf(mode) + step + MODES.length) % MODES.length];
+  updateLabels();
+  startCamera();
+}
+
+function changeStyle(step) {
+  if (mode === 'audio') {
+    return; // voice memos, no style
+  }
+  if (isRecording()) {
+    showNotice('Stop recording first');
+    return;
+  }
+  const count = styleSelect.options.length;
+  styleSelect.selectedIndex = (styleSelect.selectedIndex + step + count) % count;
   try {
     localStorage.setItem('photostash-style', styleSelect.value);
   } catch (error) {
-    // doesnt remember (privacy)
+    // private browsing: skip
   }
-});
+  updateLabels();
+}
 
-cameraButton.addEventListener('click', () => {
+function changeFacing() {
+  if (mode === 'audio') {
+    return;
+  }
+  if (isRecording()) {
+    showNotice('Stop recording first');
+    return;
+  }
+  facing = (facing === 'environment') ? 'user' : 'environment';
+  updateLabels();
+  startCamera();
+}
+
+function updateLabels() {
+  const style = styleSelect.options[styleSelect.selectedIndex];
+  const styleText = style ? style.textContent : 'Normal';
+
+  document.body.dataset.mode = mode;
+  modeTitle.textContent = MODE_LABEL[mode].toUpperCase();
+  styleName.textContent = (mode === 'audio' ? 'MIC' : styleText).toUpperCase();
+  shutterLabel.textContent = mode === 'photo' ? 'Shoot' : (isRecording() ? 'Stop' : 'Rec');
+
+  document.getElementById('valueMode').textContent = MODE_LABEL[mode];
+  document.getElementById('valueStyle').textContent = mode === 'audio' ? '–' : styleText;
+  document.getElementById('valueFacing').textContent = facing === 'user' ? 'Front' : 'Back';
+
+  flipButton.disabled = (mode === 'audio');
+  shutter.setAttribute('aria-label', mode === 'photo' ? 'Take photo' : (isRecording() ? 'Stop' : 'Record'));
+}
+
+// Live date
+function showFilmDate() {
+  const now = new Date();
+  const two = (number) => String(number).padStart(2, '0');
+  const date = now.getFullYear() + '.' + two(now.getMonth() + 1) + '.' + two(now.getDate());
+  const time = two(now.getHours()) + ':' + two(now.getMinutes()) + ':' + two(now.getSeconds());
+  filmDate.textContent = date + ' ' + time;
+}
+
+function fillStyles() {
+  for (const [key, style] of Object.entries(cameraStyles)) {
+    const option = document.createElement('option');
+    option.value = key;
+    option.textContent = style.name;
+    styleSelect.append(option);
+  }
+  try {
+    const saved = localStorage.getItem('photostash-style');
+    if (saved && cameraStyles[saved]) {
+      styleSelect.value = saved;
+    }
+  } catch (error) {
+    // private browsing: start Normal
+  }
+}
+
+function currentStyle() {
+  return cameraStyles[styleSelect.value] || cameraStyles.normal;
+}
+
+async function startCamera() {
+  stopCamera();
+  previewContext.clearRect(0, 0, preview.width, preview.height);
+
+  const wantsVideo = (mode !== 'audio');
+  const wantsAudio = (mode !== 'photo');
+  preview.hidden = !wantsVideo;
+  audioScreen.hidden = wantsVideo;
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showNotice('The camera only works on https or on localhost', 0);
+    return;
+  }
+
+  const wanted = mode;
+  let newStream;
+  try {
+    newStream = await navigator.mediaDevices.getUserMedia({
+      audio: wantsAudio,
+      video: wantsVideo ? { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } } : false,
+    });
+  } catch (error) {
+    showNotice('Could not open the ' + (wantsVideo ? 'camera' : 'microphone') + ': ' + error.message, 0);
+    return;
+  }
+
+  if (wanted !== mode) {
+    newStream.getTracks().forEach((track) => track.stop());
+    return;
+  }
+
+  stream = newStream;
+  const track = stream.getVideoTracks()[0];
+  const settings = track && track.getSettings ? track.getSettings() : {};
+  mirrored = settings.facingMode ? settings.facingMode === 'user' : (facing === 'user' || !isPhone());
+
+  if (wantsVideo) {
+    cameraVideo.srcObject = stream;
+    await cameraVideo.play().catch(() => {});
+  }
+  showNotice('');
+}
+
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach((track) => track.stop());
+    stream = null;
+  }
+  cameraVideo.srcObject = null;
+}
+
+function drawFrame(time) {
+  if (stream && mode !== 'audio' && cameraVideo.videoWidth > 0) {
+    const scale = Math.min(1, MAX_VIDEO_SIZE / Math.max(cameraVideo.videoWidth, cameraVideo.videoHeight));
+    const width = Math.round(cameraVideo.videoWidth * scale);
+    const height = Math.round(cameraVideo.videoHeight * scale);
+
+    if (preview.width !== width || preview.height !== height) {
+      preview.width = width;
+      preview.height = height;
+    }
+    renderWithStyle(previewContext, cameraVideo, width, height, currentStyle(), time, mirrored);
+  }
+  requestAnimationFrame(drawFrame);
+}
+
+function pressShutter() {
   if (mode === 'photo') {
     takePhoto();
   } else if (isRecording()) {
@@ -75,113 +265,40 @@ cameraButton.addEventListener('click', () => {
   } else {
     startRecording();
   }
-});
-
-saveButton.addEventListener('click', async () => {
-  if (!lastFile) {
-    return;
-  }
-  const result = await saveToDevice(lastFile);
-  if (result === 'click') {
-    saveButton.textContent = 'Click again to save';
-  } else {
-    saveButton.textContent = 'Save to device';
-  }
-});
-
-async function startCamera() {
-  stopCamera();
-
-  previewContext.clearRect(0, 0, preview.width, preview.height);
-  preview.hidden = (mode === 'audio');
-  audioIndicator.hidden = (mode !== 'audio');
-
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setStatus('The camera only works on https or on localhost.');
-    return;
-  }
-
-  const wantsVideo = (mode !== 'audio');
-  const wantsAudio = (mode !== 'photo');
-
-  const constraints = {
-    audio: wantsAudio,
-    video: wantsVideo ? { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } } : false,
-  };
-
-  try {
-    stream = await navigator.mediaDevices.getUserMedia(constraints);
-  } catch (error) {
-    setStatus('Could not open the camera/microphone: ' + error.message);
-    return;
-  }
-
-  preview.hidden = !wantsVideo;
-  audioIndicator.hidden = wantsVideo;
-  switchButton.hidden = !wantsVideo;
-
-  if (wantsVideo) {
-    cameraVideo.srcObject = stream;
-    await cameraVideo.play();
-  }
-
-  setStatus('');
-}
-
-function stopCamera() {
-  if (!stream) {
-    return;
-  }
-  for (const track of stream.getTracks()) {
-    track.stop();
-  }
-  stream = null;
-  cameraVideo.srcObject = null;
-}
-
-function drawFrame(time) {
-  const cameraIsOn = stream && mode !== 'audio' && cameraVideo.videoWidth > 0;
-
-  if (cameraIsOn) {
-    const scale = Math.min(1, MAX_VIDEO_SIZE / Math.max(cameraVideo.videoWidth, cameraVideo.videoHeight));
-    const width = Math.round(cameraVideo.videoWidth * scale);
-    const height = Math.round(cameraVideo.videoHeight * scale);
-
-    // only resize what is needed
-    if (preview.width !== width || preview.height !== height) {
-      preview.width = width;
-      preview.height = height;
-    }
-
-    renderWithStyle(previewContext, cameraVideo, width, height, currentStyle(), time);
-  }
-
-  requestAnimationFrame(drawFrame);
 }
 
 function takePhoto() {
   if (!stream || cameraVideo.videoWidth === 0) {
     return;
   }
-
   const canvas = document.createElement('canvas');
   canvas.width = cameraVideo.videoWidth;
   canvas.height = cameraVideo.videoHeight;
-
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  renderWithStyle(ctx, cameraVideo, canvas.width, canvas.height, currentStyle(), performance.now());
-
-  flashPreview();
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  renderWithStyle(context, cameraVideo, canvas.width, canvas.height, currentStyle(), performance.now(), mirrored);
 
   canvas.toBlob((blob) => {
     const file = new File([blob], makeFileName('photo', 'jpg'), { type: 'image/jpeg', lastModified: Date.now() });
+    showReview(file);
     handleCapture(file, null);
   }, 'image/jpeg', 0.92);
 }
 
-function flashPreview() {
-  preview.style.opacity = '0.3';
-  setTimeout(() => { preview.style.opacity = '1'; }, 120);
+// Show the photo for a sec after taking it
+function showReview(file) {
+  const url = URL.createObjectURL(file);
+  const image = document.createElement('img');
+  image.src = url;
+  image.alt = '';
+  review.replaceChildren(image);
+  review.hidden = false;
+
+  clearTimeout(reviewTimer);
+  reviewTimer = setTimeout(() => {
+    review.hidden = true;
+    review.replaceChildren();
+    URL.revokeObjectURL(url);
+  }, REVIEW_SECONDS * 1000);
 }
 
 function isRecording() {
@@ -197,13 +314,11 @@ async function startRecording() {
   let preferredTypes;
 
   if (mode === 'video') {
-    const canvasStream = preview.captureStream(30);
     recordStream = new MediaStream([
-      ...canvasStream.getVideoTracks(),
+      ...preview.captureStream(30).getVideoTracks(),
       ...stream.getAudioTracks(),
     ]);
     preferredTypes = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
-
     recordingThumbnail = await drawSmallJpeg(preview);
   } else {
     recordStream = new MediaStream(stream.getAudioTracks());
@@ -211,145 +326,95 @@ async function startRecording() {
     recordingThumbnail = null;
   }
 
-  // use the first available type that is supported
   const mimeType = preferredTypes.find((type) => MediaRecorder.isTypeSupported(type));
-
   recorder = new MediaRecorder(recordStream, mimeType ? { mimeType } : {});
-  recordedChunk = [];
+  recordedChunks = [];
 
   recorder.addEventListener('dataavailable', (event) => {
     if (event.data.size > 0) {
-      recordedChunk.push(event.data);
+      recordedChunks.push(event.data);
     }
   });
   recorder.addEventListener('stop', finishRecording);
 
-  recorder.start(1000); // save every second
+  recorder.start(1000);
   recordingStart = Date.now();
 
-  cameraButton.classList.add('recording');
-  updateShutterText();
-  recordingTimer = setInterval(updateShutterText, 500);
+  document.body.classList.add('is-recording');
+  rec.hidden = false;
+  audioHint.textContent = '● Stop';
+  updateRecTime();
+  recordingTimer = setInterval(updateRecTime, 500);
+  updateLabels();
 }
 
 function stopRecording() {
   recorder.stop();
   clearInterval(recordingTimer);
-  cameraButton.classList.remove('recording');
+  document.body.classList.remove('is-recording');
+  rec.hidden = true;
+  audioHint.textContent = '● Record';
 }
 
 function finishRecording() {
-  const fullType = recorder.mimeType || (recordedChunk[0] && recordedChunk[0].type) || '';
+  const fullType = recorder.mimeType || (recordedChunks[0] && recordedChunks[0].type) || '';
   const type = fullType.split(';')[0] || (mode === 'video' ? 'video/webm' : 'audio/webm');
+  const kind = type.startsWith('audio/') ? 'audio' : 'video';
 
-  const blob = new Blob(recordedChunk, { type: type });
-  const name = makeFileName(mode, extensionFor(type));
-  const file = new File([blob], name, { type: type, lastModified: Date.now() });
+  const file = new File([new Blob(recordedChunks, { type })], makeFileName(kind, extensionFor(type)), {
+    type,
+    lastModified: Date.now(),
+  });
 
   recorder = null;
-  recordedChunk = [];
-  updateShutterText();
-
+  recordedChunks = [];
+  updateLabels();
   handleCapture(file, recordingThumbnail);
 }
 
+function updateRecTime() {
+  const seconds = Math.floor((Date.now() - recordingStart) / 1000);
+  const minutes = String(Math.floor(seconds / 60) % 60).padStart(2, '0');
+  const hours = Math.floor(seconds / 3600);
+  recTime.textContent = (hours > 0 ? hours + ':' : '') + minutes + ':' + String(seconds % 60).padStart(2, '0');
+}
+
 function extensionFor(type) {
-  const extensions = {
-    'video/mp4': 'mp4',
-    'video/webm': 'webm',
-    'audio/mp4': 'm4a',
-    'audio/webm': 'webm',
-  };
+  const extensions = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'audio/mp4': 'm4a', 'audio/webm': 'webm' };
   return extensions[type] || 'webm';
 }
 
 async function handleCapture(file, thumbnail) {
-  showLastCapture(file);
+  lastFile = file;
+  const fields = { style: file.type.startsWith('audio/') ? '' : styleSelect.value };
 
-  const fields = { style: (mode === 'audio') ? '' : styleSelect.value };
-
-  setStatus('Uploading...');
+  showNotice('Saving... 0%', 0);
   const result = await uploadFile(file, fields, (percent) => {
-    setStatus('Uploading: ' + percent + '%');
+    showNotice('Saving... ' + percent + '%', 0);
   }, thumbnail);
 
-  if (result.error) {
-    setStatus('Upload failed: ' + result.error);
-  } else {
-    setStatus('Saved to your PhotoStash.');
-  }
+  showNotice(result.error ? 'Not saved: ' + result.error : 'Saved', result.error ? 6 : 2);
 }
 
-function showLastCapture(file) {
-  if (lastFileUrl) {
-    URL.revokeObjectURL(lastFileUrl);
+async function saveLast() {
+  if (!lastFile) {
+    showNotice('Nothing yet');
+    return;
   }
-  lastFile = file;
-  lastFileUrl = URL.createObjectURL(file);
-
-  let element;
-  if (file.type.startsWith('image/')) {
-    element = document.createElement('img');
-  } else if (file.type.startsWith('video/')) {
-    element = document.createElement('video');
-    element.controls = true;
-    element.playsInline = true;
-  } else {
-    element = document.createElement('audio');
-    element.controls = true;
+  if (!isPhone() || !canUseShareSheet(lastFile)) {
+    downloadNormally(lastFile);
+    return;
   }
-  element.src = lastFileUrl;
-
-  lastCaptureMedia.replaceChildren(element);
-  saveButton.textContent = 'Save to device';
-  lastCapture.hidden = false;
-}
-
-function styleDropdown() {
-  for (const [key, style] of Object.entries(cameraStyles)) {
-    const option = document.createElement('option');
-    option.value = key;
-    option.textContent = style.name;
-    styleSelect.append(option);
-  }
-
-  try {
-    const saved = localStorage.getItem('photostash-style');
-    if (saved && cameraStyles[saved]) {
-      styleSelect.value = saved;
-    }
-  } catch (error) {
-    // private browsing: start with Normal
-  }
-}
-
-function currentStyle() {
-  return cameraStyles[styleSelect.value] || cameraStyles.normal;
-}
-
-function updateShutterText() {
-  if (mode === 'photo') {
-    cameraButton.textContent = 'Take photo';
-  } else if (isRecording()) {
-    const seconds = Math.floor((Date.now() - recordingStart) / 1000);
-    const minutes = Math.floor(seconds / 60);
-    const rest = String(seconds % 60).padStart(2, '0');
-    cameraButton.textContent = 'Stop recording (' + minutes + ':' + rest + ')';
-  } else {
-    cameraButton.textContent = 'Start recording';
+  const result = await saveToDevice(lastFile);
+  if (result === 'click') {
+    showNotice('Tap Save last again');
   }
 }
 
 function makeFileName(kind, extension) {
   const now = new Date();
   const two = (number) => String(number).padStart(2, '0');
-
   const date = now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate());
   const time = two(now.getHours()) + two(now.getMinutes()) + two(now.getSeconds());
-
   return kind + '-' + date + '-' + time + '.' + extension;
-}
-
-function setStatus(text) {
-  statusText.textContent = text;
 }

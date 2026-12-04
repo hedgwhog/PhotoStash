@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('index.php');
     }
 
-    sleep(1); // one sec wait after password guessing
+    sleep(1); // slow down password guessing
     $error = 'Wrong username or password.';
 }
 ?>
@@ -26,24 +26,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PhotoStash Login</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <p><strong>Log in</strong></p>
-  <?php if ($error !== ''): ?>
-    <p class="error"><?= escape($error) ?></p>
-  <?php endif; ?>
+<body class="screen-page login-page">
 
-  <form method="post">
-    <?= fieldCsrf() ?>
-    <p><input name="username" type="username" placeholder="username" required></p>
-    <p><input name="password" type="password" placeholder="Password" required></p>
-    <p><button>Log in</button></p>
-  </form>
+  <header class="bar top-bar">
+    <strong class="title-bar">PhotoStash</strong>
+  </header>
 
-  <p>No account yet? <a href="signup.php">Sign up</a></p>
+  <main class="stage">
+    <form method="post" class="panel panel-login">
+      <?= fieldCsrf() ?>
+      <h1 class="panel-head"><?= icon('user') ?>Log in</h1>
+
+      <div class="panel-form">
+        <input class="field" name="username" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" required autofocus>
+        <input class="field" name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      </div>
+
+      <?php if ($error !== ''): ?>
+        <p class="panel-message panel-message-error"><?= escape($error) ?></p>
+      <?php else: ?>
+        <p class="panel-message"><small>Log in to your PhotoStash</small></p>
+      <?php endif; ?>
+
+      <div class="panel-rows">
+        <button type="submit" class="row is-selected"><span class="row-num">1</span>Log in</button>
+        <a class="row" href="signup.php"><span class="row-num">2</span>Sign up instead</a>
+      </div>
+    </form>
+  </main>
+
+  <footer class="bar bar-bottom">
+    <span class="bar-hint">Photos · Movies · Voice notes</span>
+  </footer>
 
 </body>
 </html>

@@ -9,19 +9,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = strtolower(trim($_POST['username'] ?? ''));
     $password = $_POST['password'] ?? '';
 
-    // Check whether the username is already in use.
     $query = $db->prepare('SELECT id FROM users WHERE username = ?');
     $query->execute([$username]);
     $usernameTaken = (bool)$query->fetch();
 
-    if (!filter_var($username)) {
-        $error = 'Please enter a valid username address.';
+    if ($username === '') {
+        $error = 'Please enter a username.';
     } elseif (strlen($password) < 8) {
         $error = 'Your password must be at least 8 characters.';
     } elseif ($usernameTaken) {
         $error = 'That username is already registered.';
     } else {
-        // Store only the password hash.
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
         $insert = $db->prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)');
@@ -36,26 +34,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sign up - PhotoStash</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
 </head>
-<body>
+<body class="screen-page login-page">
 
-  <h1>Sign up</h1>
+  <header class="bar top-bar">
+    <strong class="title-bar">PhotoStash</strong>
+  </header>
 
-  <?php if ($error !== ''): ?>
-    <p class="error"><?= escape($error) ?></p>
-  <?php endif; ?>
+  <main class="stage">
+    <form method="post" class="panel panel-login">
+      <?= fieldCsrf() ?>
+      <h1 class="panel-head"><?= icon('user') ?>Sign up</h1>
 
-  <form method="post">
-    <?= fieldCsrf() ?>
-    <p><input name="username" type="username" placeholder="username" required></p>
-    <p><input name="password" type="password" placeholder="Password (at least 8 characters)" minlength="8" required></p>
-    <p><button>Create account</button></p>
-  </form>
+      <div class="panel-form">
+        <input class="field" name="username" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" required autofocus>
+        <input class="field" name="password" type="password" placeholder="Password (min. 8)" minlength="8" autocomplete="new-password" required>
+      </div>
 
-  <p>Already have an account? <a href="login.php">Log in</a></p>
+      <?php if ($error !== ''): ?>
+        <p class="panel-message panel-message-error"><?= escape($error) ?></p>
+      <?php else: ?>
+        <p class="panel-message"><small>Pick a username and a password</small></p>
+      <?php endif; ?>
+
+      <div class="panel-rows">
+        <button type="submit" class="row is-selected"><span class="row-num">1</span>Create account</button>
+        <a class="row" href="login.php"><span class="row-num">2</span>Log in instead</a>
+      </div>
+    </form>
+  </main>
+
+  <footer class="bar bar-bottom">
+    <span class="bar-hint">Photos · Movies · Voice notes</span>
+  </footer>
 
 </body>
 </html>
