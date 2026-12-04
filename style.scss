@@ -848,6 +848,23 @@ body[data-view="index"] .soft-key[data-action="toggle-view"] {
     }
   }
 
+  // Sub-menu title that doubles as the back button
+  &-back {
+    @include button-reset;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: stretch;
+    flex: 1;
+    margin: 0 -8px;
+    padding: 0 8px;
+    &:hover,
+    &:focus-visible {
+      color: $sky;
+      outline: none;
+    }
+  }
+
   &-rows {
     @include pixel-scrollbar($panel-hint, $blue, $panel-frame);
     min-height: 0;
@@ -962,13 +979,14 @@ body[data-view="index"] .soft-key[data-action="toggle-view"] {
     &::after {
       content: "▸";
     }
-    .row[data-setting] &::after {
+    .row[data-setting]:not([data-submenu]) &::after {
       display: none;
     }
   }
 
-  &-arrow {
-    padding: 0 2px;
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 
   &.button {
