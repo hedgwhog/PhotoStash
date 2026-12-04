@@ -19,10 +19,21 @@ async function uploadFile(file, extraFields, onProgress, thumbnail) {
   return sendWithProgress(formData, onProgress);
 }
 
+let activeUpload = null;
+
+function cancelUpload() {
+  if (activeUpload) {
+    activeUpload.abort();
+  }
+}
+
 function sendWithProgress(formData, onProgress) {
   return new Promise((resolve) => {
     const request = new XMLHttpRequest();
+    activeUpload = request;
     request.open('POST', 'upload.php');
+    request.addEventListener('loadend', () => { activeUpload = null; });
+    request.addEventListener('abort', () => resolve({ error: 'Cancelled', cancelled: true }));
 
     request.upload.addEventListener('progress', (event) => {
       if (event.lengthComputable) {
@@ -44,8 +55,6 @@ function sendWithProgress(formData, onProgress) {
   });
 }
 
-
-// makes a small thumbnail
 async function createThumbnail(file) {
   if (file.type.startsWith('audio/')) {
     return null;
@@ -70,8 +79,6 @@ async function createThumbnail(file) {
   }
 }
 
-
-// Loads a video frame for the thumbnail.
 function loadVideoFrame(videoUrl) {
   return new Promise((resolve, reject) => {
     const video = document.createElement('video');
@@ -95,10 +102,9 @@ function loadVideoFrame(videoUrl) {
   });
 }
 
-
-// Resizes a picture and returns it as a JPEG.
+// Make image in a Jpeg
 function drawSmallJpeg(picture) {
-  const MAX_SIZE = 400;
+  const MAX_SIZE = 800; // still sharp on phones
 
   const width = picture.videoWidth || picture.width;
   const height = picture.videoHeight || picture.height;
@@ -112,9 +118,7 @@ function drawSmallJpeg(picture) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
 }
 
-
-// Use the phone's share sheet to save files to Photos or Gallery.
-
+// Phones save through the share sheet (Photos/Gallery)
 function isPhone() {
   return window.matchMedia('(pointer: coarse)').matches;
 }
@@ -123,7 +127,6 @@ function canUseShareSheet(file) {
   return isPhone() && navigator.canShare && navigator.canShare({ files: [file] });
 }
 
-// Saves a file, or asks for another tap if sharing needs a fresh gesture.
 async function saveToDevice(file) {
   if (!canUseShareSheet(file)) {
     downloadNormally(file);
@@ -135,10 +138,9 @@ async function saveToDevice(file) {
     return 'saved';
   } catch (error) {
     if (error.name === 'NotAllowedError') {
-      // Happens when preparing the file took too long after the tap
       return 'click';
     }
-    return 'cancelled'; // the person closed the share sheet
+    return 'cancelled';
   }
 }
 
@@ -152,3 +154,163 @@ function downloadNormally(file) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+
+const Overlay = {
+  element: document.getElementById('overlay'),
+  panel: null,
+  selected: 0,
+
+  isOpen() {
+    return this.panel !== null;
+  },
+
+  open(id) {
+    for (const panel of this.element.querySelectorAll('.panel')) {
+      panel.hidden = (panel.id !== id);
+    }
+    this.panel = document.getElementById(id);
+    this.element.hidden = false;
+    document.body.classList.add('has-overlay');
+
+    const rows = this.rows();
+    const start = rows.findIndex((row) => row.hasAttribute('data-default'));
+    if (start === -1) {
+      this.selected = -1;
+      rows.forEach((row) => row.classList.remove('is-selected'));
+    } else {
+      this.select(start);
+    }
+  },
+
+  close() {
+    this.element.hidden = true;
+    this.panel = null;
+    document.body.classList.remove('has-overlay');
+  },
+
+  back() {
+    if (this.panel && this.panel.dataset.back) {
+      this.open(this.panel.dataset.back);
+    } else {
+      this.close();
+    }
+  },
+
+  rows() {
+    return this.panel ? Array.from(this.panel.querySelectorAll('.row:not([hidden])')) : [];
+  },
+
+  select(index) {
+    const rows = this.rows();
+    if (rows.length === 0) {
+      return;
+    }
+    this.selected = (index + rows.length) % rows.length;
+    rows.forEach((row, i) => row.classList.toggle('is-selected', i === this.selected));
+    rows[this.selected].scrollIntoView({ block: 'nearest' });
+  },
+
+  move(step) {
+    this.select(this.selected === -1 ? 0 : this.selected + step);
+  },
+
+  activate() {
+    const row = this.rows()[this.selected];
+    if (row) {
+      row.click();
+    } else {
+      this.close();
+    }
+  },
+  
+  handleKey(event) {
+    const typing = event.target.matches('input, textarea, select');
+
+    if (event.key === 'Escape' || (event.key === 'Backspace' && !typing)) {
+      event.preventDefault();
+      this.back();
+      return true;
+    }
+    if (typing) {
+      return false; // let the text field handle it
+    }
+
+    const row = this.rows()[this.selected];
+    const isSetting = row && row.dataset.setting;
+
+    if (event.key === 'ArrowUp') { event.preventDefault(); this.move(-1); return true; }
+    if (event.key === 'ArrowDown') { event.preventDefault(); this.move(1); return true; }
+
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      const step = event.key === 'ArrowLeft' ? -1 : 1;
+      if (isSetting && this.selected !== -1) {
+        row.dispatchEvent(new CustomEvent('setting', { detail: step, bubbles: true }));
+      } else {
+        this.move(step);
+      }
+      return true;
+    }
+
+    // keys pick matching row
+    if (/^[0-9]$/.test(event.key)) {
+      const numbered = this.panel.querySelector('.row[data-key="' + event.key + '"]:not([hidden])');
+      if (numbered) {
+        event.preventDefault();
+        this.select(this.rows().indexOf(numbered));
+        numbered.click();
+      }
+      return true;
+    }
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (this.selected === -1) {
+        this.select(0); 
+      } else {
+        this.activate();
+      }
+      return true;
+    }
+    return true; // ignore other keys while open
+  },
+};
+
+if (Overlay.element) {
+  Overlay.element.addEventListener('click', (event) => {
+    if (event.target === Overlay.element) {
+      Overlay.close();
+    }
+  });
+
+  Overlay.element.addEventListener('pointermove', (event) => {
+    const row = event.target.closest('.row');
+    if (row) {
+      const index = Overlay.rows().indexOf(row);
+      if (index !== -1 && index !== Overlay.selected) {
+        Overlay.select(index);
+      }
+    }
+  });
+}
+
+let noticeTimer = null;
+
+function showNotice(text, seconds = 3) {
+  const notice = document.getElementById('notice');
+  if (!notice) {
+    return;
+  }
+  notice.textContent = text;
+  clearTimeout(noticeTimer);
+  if (seconds > 0) {
+    noticeTimer = setTimeout(() => { notice.textContent = ''; }, seconds * 1000);
+  }
+}
+
+document.addEventListener('click', (event) => {
+  const battery = event.target.closest('[data-battery]');
+  if (battery) {
+    showNotice(battery.title);
+  }
+});

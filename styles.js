@@ -1,5 +1,5 @@
+// Color styles. Each row: red, green, blue multipliers, then a value to add.
 const cameraStyles = {
-
   normal: {
     name: 'Normal',
   },
@@ -7,45 +7,51 @@ const cameraStyles = {
   nostalgia: {
     name: 'Nostalgia',
     colors: [
-    // red green blue add
-        0.95, 0.30, 0.05, 10,
-        0.20, 0.80, 0.10, 10,
-        0.15, 0.25, 0.55, 20,
+      0.95, 0.30, 0.05, 10,
+      0.20, 0.80, 0.10, 10,
+      0.15, 0.25, 0.55, 20,
     ],
   },
 
   cyberpunk: {
     name: 'Cyberpunk',
     colors: [
-    // red green blue add
-        1.30, -0.10, 0.20, -20,
-        -0.10, 0.90, 0.20, -20,
-        0.10, 0.10, 1.40, 0,
+      1.30, -0.10, 0.20, -20,
+      -0.10, 0.90, 0.20, -20,
+      0.10, 0.10, 1.40, 0,
     ],
   },
 
   arctic: {
     name: 'Arctic',
     colors: [
-      0.85,  0.00,  0.10, -10,
-      0.00,  0.90,  0.10,   0,
-      0.10,  0.15,  1.25,  20,
+      0.85, 0.00, 0.10, -10,
+      0.00, 0.90, 0.10, 0,
+      0.10, 0.15, 1.25, 20,
     ],
   },
 
   noir: {
     name: 'Noir',
     colors: [
-      0.30,  0.59,  0.11,   0,
-      0.30,  0.59,  0.11,   0,
-      0.30,  0.59,  0.11,   0,
+      0.30, 0.59, 0.11, 0,
+      0.30, 0.59, 0.11, 0,
+      0.30, 0.59, 0.11, 0,
     ],
   },
-
 };
 
-function renderWithStyle(ctx, source, width, height, style, time) {
+// Draw a frame with a style. mirror: flip left-right (front camera).
+function renderWithStyle(ctx, source, width, height, style, time, mirror = false) {
+  if (mirror) {
+    ctx.save();
+    ctx.translate(width, 0);
+    ctx.scale(-1, 1);
+  }
   ctx.drawImage(source, 0, 0, width, height);
+  if (mirror) {
+    ctx.restore();
+  }
 
   if (style.colors) {
     applyColors(ctx, width, height, style.colors);
