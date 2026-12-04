@@ -190,7 +190,13 @@ const Overlay = {
 
   back() {
     if (this.panel && this.panel.dataset.back) {
+      const from = this.panel.id;
       this.open(this.panel.dataset.back);
+      // keep the row that opened the sub-menu selected
+      const opener = this.rows().findIndex((row) => row.dataset.submenu === from);
+      if (opener !== -1) {
+        this.select(opener);
+      }
     } else {
       this.close();
     }
@@ -280,6 +286,16 @@ if (Overlay.element) {
   Overlay.element.addEventListener('click', (event) => {
     if (event.target === Overlay.element) {
       Overlay.close();
+      return;
+    }
+    // Title bar of a sub-menu doubles as its back button
+    if (event.target.closest('[data-overlay-back]')) {
+      Overlay.back();
+      return;
+    }
+    const opener = event.target.closest('[data-submenu]');
+    if (opener) {
+      Overlay.open(opener.dataset.submenu);
     }
   });
 

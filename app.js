@@ -43,7 +43,6 @@ const actions = {
   middle: () => Overlay.isOpen() ? Overlay.activate() : openMenu(),
 
   'toggle-view': () => { Overlay.close(); setView(view === 'index' ? 'single' : 'index'); },
-  folder: () => Overlay.open('menuFolder'),
   transfer: () => { Overlay.close(); fileInput.click(); },
   save: () => { Overlay.close(); saveCurrent(); },
   rename: () => openRename(),
