@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS media (
   style TEXT, -- camera style
   size_bytes INTEGER NOT NULL,
   has_thumb INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL -- date of creation
+  created_at TEXT NOT NULL, -- date the photo/video was made (from the file)
+  added_at TEXT -- date it was uploaded to PhotoStash
 );
 
 CREATE INDEX IF NOT EXISTS media_by_user_and_date ON media (user_id, created_at);

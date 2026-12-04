@@ -3,7 +3,7 @@ require 'app.php';
 $userId = requireLogin();
 header('Content-Type: application/json');
 
-// these types are allowed + the extension
+// Allowed file types and the extension they're saved with
 const ALLOWED_TYPES = [
     'image/jpeg' => 'jpg',
     'image/png' => 'png',
@@ -54,6 +54,7 @@ if (storageUsedBy($db, $userId) + $upload['size'] > $config['storage_quota']) {
 
 $mimeType = detectFileType($upload['tmp_name']);
 
+// Audio recorded in the browser can look like video: trust the browser here
 $browserSaysAudio = str_starts_with((string)$upload['type'], 'audio/');
 
 if ($browserSaysAudio && $mimeType === 'video/mp4') {
@@ -64,9 +65,8 @@ if ($browserSaysAudio && $mimeType === 'video/webm') {
 }
 
 if (!isset(ALLOWED_TYPES[$mimeType])) {
-    respondWithError('This is not a supported photo, video or audio file.');
+    respondWithError('This is not a supported photo, video or voice note file.');
 }
-
 
 if (str_starts_with($mimeType, 'video/')) {
     $kind = 'video';
@@ -92,8 +92,8 @@ $hasThumbnail = saveThumbnail($_FILES['thumb'] ?? null, $storedPath . '.thumb.jp
 $takenAt = findDate($storedPath, $mimeType, $_POST['modified'] ?? 0);
 
 $insert = $db->prepare('
-    INSERT INTO media (user_id, stored_name, original_name, mime, kind, style, size_bytes, has_thumb, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO media (user_id, stored_name, original_name, mime, kind, style, size_bytes, has_thumb, created_at, added_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ');
 $insert->execute([
     $userId,
@@ -105,6 +105,7 @@ $insert->execute([
     $upload['size'],
     $hasThumbnail ? 1 : 0,
     $takenAt,
+    date('Y-m-d H:i:s'),
 ]);
 
 echo json_encode(['ok' => true]);

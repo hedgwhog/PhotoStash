@@ -1,7 +1,7 @@
 <?php
 require 'app.php';
 $userId = requireLogin();
-session_write_close(); // dont keep session locked due big video
+session_write_close(); // dont block other requests during long downloads
 
 $mediaId = (int)($_GET['id'] ?? 0);
 
@@ -46,7 +46,6 @@ $end = $fileSize - 1;
 $range = $_SERVER['HTTP_RANGE'] ?? '';
 
 if (preg_match('/^bytes=(\d*)-(\d*)$/', $range, $match) && ($match[1] !== '' || $match[2] !== '')) {
-
     if ($match[1] === '') {
         $start = max(0, $fileSize - (int)$match[2]);
     } else {

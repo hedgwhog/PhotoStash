@@ -28,7 +28,7 @@ if ($item) {
     $delete->execute([$item['id']]);
 }
 
+// Back to the same folder
 $type = in_array($_POST['type'] ?? '', ['all', 'photo', 'video', 'audio'], true) ? $_POST['type'] : 'all';
-$group = in_array($_POST['group'] ?? '', ['day', '3days', 'week', 'month', 'year'], true) ? $_POST['group'] : 'month';
 
-redirect('index.php?type=' . $type . '&group=' . $group);
+redirect('index.php?type=' . $type);
