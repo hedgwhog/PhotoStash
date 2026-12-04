@@ -131,7 +131,7 @@ $storage = storageInfo($db, $userId, $config['storage_quota']);
         <h2 class="panel-head"><?= icon('menu') ?>Menu <small id="menuPosition"></small></h2>
         <div class="panel-rows">
           <button type="button" class="row" data-action="toggle-view" data-key="1"><span class="row-num">1</span><span class="when-single"><?= icon('index') ?>Index</span><span class="when-index"><?= icon('single') ?>Single view</span></button>
-          <button type="button" class="row" data-action="folder" data-key="2"><span class="row-num">2</span><?= icon('folder') ?>Folder<span class="row-value"><?= escape($types[$type]) ?></span></button>
+          <button type="button" class="row" data-submenu="menuFolder" data-key="2"><span class="row-num">2</span><?= icon('folder') ?>Folder<span class="row-value"><?= escape($types[$type]) ?></span></button>
           <hr>
           <button type="button" class="row" data-action="transfer" data-key="3"><span class="row-num">3</span><?= icon('transfer') ?>Transfer</button>
           <a class="row" href="camera.php" data-key="4"><span class="row-num">4</span><?= icon('camera') ?>Camera</a>
@@ -148,7 +148,7 @@ $storage = storageInfo($db, $userId, $config['storage_quota']);
       </section>
 
       <section class="panel" id="menuFolder" data-back="menuMain" hidden>
-        <h2 class="panel-head"><?= icon('folder') ?>Folder</h2>
+        <h2 class="panel-head"><button type="button" class="panel-back" data-overlay-back aria-label="Back to Menu"><?= icon('back') ?>Folder</button></h2>
         <div class="panel-rows">
           <?php $number = 1; foreach ($types as $typeKey => $typeLabel): ?>
             <a class="row" href="index.php?type=<?= escape($typeKey) ?>" data-key="<?= $number ?>" <?= $typeKey === $type ? 'data-default aria-current="true"' : '' ?>>
@@ -156,7 +156,7 @@ $storage = storageInfo($db, $userId, $config['storage_quota']);
             </a>
           <?php endforeach; ?>
         </div>
-        <p class="panel-hint"><span>▲▼ Select</span><span>● OK</span><span class="desktop-only">Esc Back</span><span class="phone-only">Tap outside: Back</span></p>
+        <p class="panel-hint"><span>▲▼ Select</span><span>● OK</span><span class="desktop-only">Esc Back</span><span class="phone-only">Tap title: Back</span></p>
       </section>
 
       <section class="panel panel-dialog" id="dialogDelete" hidden>

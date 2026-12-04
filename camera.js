@@ -5,6 +5,10 @@ const audioHint = document.getElementById('audioHint');
 const review = document.getElementById('review');
 const styleSelect = document.getElementById('styleSelect');
 const styleName = document.getElementById('styleName');
+const styleRow = document.getElementById('styleRow');
+const styleRows = document.getElementById('styleRows');
+const modeRows = document.getElementById('modeRows');
+const facingRow = document.getElementById('facingRow');
 const filmDate = document.getElementById('filmDate');
 const modeTitle = document.getElementById('modeTitle');
 const flipButton = document.getElementById('flipButton');
@@ -39,6 +43,7 @@ let lastFile = null;
 let reviewTimer = null;
 
 // Loads everything
+fillModes();
 fillStyles();
 updateLabels();
 showFilmDate();
@@ -51,8 +56,8 @@ const actions = {
   close: () => Overlay.close(),
   shutter: () => pressShutter(),
   flip: () => changeFacing(),
-  mode: () => changeMode(1),
-  style: () => changeStyle(1),
+  'pick-mode': (button) => { setMode(Number(button.dataset.index)); Overlay.back(); },
+  'pick-style': (button) => { setStyle(Number(button.dataset.index)); Overlay.back(); },
   facing: () => changeFacing(),
   save: () => { Overlay.close(); saveLast(); },
 };
@@ -60,7 +65,7 @@ const actions = {
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]');
   if (button && actions[button.dataset.action]) {
-    actions[button.dataset.action]();
+    actions[button.dataset.action](button);
   }
 });
 
@@ -104,11 +109,18 @@ document.addEventListener('keydown', (event) => {
 
 // settings
 function changeMode(step) {
+  setMode((MODES.indexOf(mode) + step + MODES.length) % MODES.length);
+}
+
+function setMode(index) {
   if (isRecording()) {
     showNotice('Stop recording first');
     return;
   }
-  mode = MODES[(MODES.indexOf(mode) + step + MODES.length) % MODES.length];
+  if (MODES[index] === mode) {
+    return; // no camera restart for the same mode
+  }
+  mode = MODES[index];
   updateLabels();
   startCamera();
 }
@@ -117,12 +129,16 @@ function changeStyle(step) {
   if (mode === 'audio') {
     return; // voice memos, no style
   }
+  const count = styleSelect.options.length;
+  setStyle((styleSelect.selectedIndex + step + count) % count);
+}
+
+function setStyle(index) {
   if (isRecording()) {
     showNotice('Stop recording first');
     return;
   }
-  const count = styleSelect.options.length;
-  styleSelect.selectedIndex = (styleSelect.selectedIndex + step + count) % count;
+  styleSelect.selectedIndex = index;
   try {
     localStorage.setItem('photostash-style', styleSelect.value);
   } catch (error) {
@@ -155,7 +171,11 @@ function updateLabels() {
 
   document.getElementById('valueMode').textContent = MODE_LABEL[mode];
   document.getElementById('valueStyle').textContent = mode === 'audio' ? '–' : styleText;
-  document.getElementById('valueFacing').textContent = facing === 'user' ? 'Front' : 'Back';
+
+  styleRow.disabled = (mode === 'audio');
+  facingRow.disabled = (mode === 'audio');
+  markCurrent(modeRows, MODES.indexOf(mode));
+  markCurrent(styleRows, styleSelect.selectedIndex);
 
   flipButton.disabled = (mode === 'audio');
   shutter.setAttribute('aria-label', mode === 'photo' ? 'Take photo' : (isRecording() ? 'Stop' : 'Record'));
@@ -176,6 +196,7 @@ function fillStyles() {
     option.value = key;
     option.textContent = style.name;
     styleSelect.append(option);
+    styleRows.append(makeChoiceRow('pick-style', style.name, styleSelect.options.length - 1));
   }
   try {
     const saved = localStorage.getItem('photostash-style');
@@ -184,6 +205,36 @@ function fillStyles() {
     }
   } catch (error) {
     // private browsing: start Normal
+  }
+}
+
+function fillModes() {
+  MODES.forEach((key, index) => modeRows.append(makeChoiceRow('pick-mode', MODE_LABEL[key], index)));
+}
+
+// One row in a Mode/Style sub-menu; keys 1-9 pick the first nine
+function makeChoiceRow(action, name, index) {
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'row';
+  row.dataset.action = action;
+  row.dataset.index = index;
+  if (index < 9) {
+    row.dataset.key = index + 1;
+  }
+  const number = document.createElement('span');
+  number.className = 'row-num';
+  number.textContent = index + 1;
+  row.append(number, name);
+  return row;
+}
+
+// Highlight the active choice; Overlay opens on the data-default row
+function markCurrent(rows, index) {
+  for (const row of rows.children) {
+    const isCurrent = Number(row.dataset.index) === index;
+    row.toggleAttribute('data-default', isCurrent);
+    row.toggleAttribute('aria-current', isCurrent);
   }
 }
 
