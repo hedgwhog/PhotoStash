@@ -1,4 +1,3 @@
-// Color styles. Each row: red, green, blue multipliers, then a value to add.
 const cameraStyles = {
   normal: {
     name: 'Normal',
@@ -13,12 +12,48 @@ const cameraStyles = {
     ],
   },
 
+  vintage: {
+    name: 'Vintage',
+    colors: [
+      1.10,  0.10,  0.00,  15,
+      0.05,  0.90,  0.05,   5,
+      0.00,  0.10,  0.85,  10,
+    ],
+  },
+
+  sepia: {
+    name: 'Sepia',
+    colors: [
+      0.393, 0.769, 0.189,  0,
+      0.349, 0.686, 0.168,  0,
+      0.272, 0.534, 0.131,  0,
+    ],
+  },
+
+  noir: {
+    name: 'Noir',
+    colors: [
+      0.30, 0.59, 0.11, 0,
+      0.30, 0.59, 0.11, 0,
+      0.30, 0.59, 0.11, 0,
+    ],
+  },
+
   cyberpunk: {
     name: 'Cyberpunk',
     colors: [
       1.30, -0.10, 0.20, -20,
       -0.10, 0.90, 0.20, -20,
       0.10, 0.10, 1.40, 0,
+    ],
+  },
+
+  dreamscape: {
+    name: 'Dreamscape',
+    colors: [
+      0.90,  0.10,  0.20,  20,
+      0.10,  0.90,  0.20,  10,
+      0.20,  0.10,  1.30,  25,
     ],
   },
 
@@ -31,17 +66,25 @@ const cameraStyles = {
     ],
   },
 
-  noir: {
-    name: 'Noir',
+  emerald: {
+    name: 'Emerald',
     colors: [
-      0.30, 0.59, 0.11, 0,
-      0.30, 0.59, 0.11, 0,
-      0.30, 0.59, 0.11, 0,
+      0.90,  0.05,  0.00, -5,
+      0.10,  1.20,  0.10,  15,
+      0.00,  0.15,  0.85,   0,
+    ],
+  },
+
+  fairy: {
+    name: 'Fairy',
+    colors: [
+      1.05,  0.05,  0.10,  20,
+      0.05,  0.95,  0.10,  15,
+      0.15,  0.10,  1.10,  25,9
     ],
   },
 };
 
-// Draw a frame with a style. mirror: flip left-right (front camera).
 function renderWithStyle(ctx, source, width, height, style, time, mirror = false) {
   if (mirror) {
     ctx.save();

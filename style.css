@@ -790,6 +790,38 @@ body[data-view=index] .index-info {
   color: #cfe0ff;
   font-size: 16px;
 }
+.panel-back {
+  -webkit-appearance: none;
+     -moz-appearance: none;
+          appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.panel-back:focus {
+  outline: none;
+}
+.panel-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+  flex: 1;
+  margin: 0 -8px;
+  padding: 0 8px;
+}
+.panel-back:hover, .panel-back:focus-visible {
+  color: #cfe0ff;
+  outline: none;
+}
 .panel-rows {
   scrollbar-width: thin;
   scrollbar-color: #1f56c8 #eaf2ff;
@@ -933,11 +965,12 @@ body[data-view=index] .index-info {
 .row-value::after {
   content: "▸";
 }
-.row[data-setting] .row-value::after {
+.row[data-setting]:not([data-submenu]) .row-value::after {
   display: none;
 }
-.row-arrow {
-  padding: 0 2px;
+.row:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .row.button {
   clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px));
