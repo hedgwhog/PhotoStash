@@ -1,4 +1,3 @@
-// Color styles. Each row: red, green, blue multipliers, then a value to add.
 const cameraStyles = {
   normal: {
     name: 'Normal',
@@ -86,7 +85,6 @@ const cameraStyles = {
   },
 };
 
-// Draw a frame with a style. mirror: flip left-right (front camera).
 function renderWithStyle(ctx, source, width, height, style, time, mirror = false) {
   if (mirror) {
     ctx.save();
