@@ -543,7 +543,7 @@ body[data-view=index] .index-info {
 }
 .label-photo {
   background: #ff4fa8;
-  color: #ffffff;
+  color: #3d0022;
 }
 .label-video {
   background: rgb(211, 151, 253);
@@ -563,7 +563,7 @@ body[data-view=index] .index-info {
 }
 .label-cyberpunk {
   background: #ff2bd6;
-  color: #ffffff;
+  color: #3d0033;
 }
 .label-arctic {
   background: #82d2fe;
@@ -572,6 +572,26 @@ body[data-view=index] .index-info {
 .label-noir {
   background: #3a3a3a;
   color: #ffffff;
+}
+.label-vintage {
+  background: #b87945;
+  color: #1f0d00;
+}
+.label-sepia {
+  background: #c49a6c;
+  color: #2b1300;
+}
+.label-dreamscape {
+  background: #b69cff;
+  color: #2b174d;
+}
+.label-emerald {
+  background: #50b878;
+  color: #082b19;
+}
+.label-fairy {
+  background: #f5b8d8;
+  color: #4a1940;
 }
 
 .edge-arrow {
@@ -1238,6 +1258,44 @@ body[data-view=index] .index-info {
 .login-page .bar-bottom {
   justify-content: center;
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+.login-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, 100%);
+}
+
+.panel-brand .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 2px solid #8fa6d6;
+}
+.panel-brand .brand-icon {
+  clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px));
+  flex: none;
+  outline: 2px solid #000000;
+  outline-offset: -2px;
+}
+.panel-brand .brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+.panel-brand .brand-text strong {
+  font-size: 32px;
+  font-weight: normal;
+  line-height: 1;
+}
+.panel-brand .brand-text small {
+  color: #6b7488;
+  font-size: 16px;
 }
 
 .panel-login {

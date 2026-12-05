@@ -27,7 +27,7 @@ $id-number: #ffe23a;
 $media-mode: #3bd43b;
 $film-date: #ffa24a;
 $label-photo: #ff4fa8;
-$label-photo-text: #ffffff;
+$label-photo-text: #3d0022;
 $label-video: rgb(211, 151, 253);
 $label-video-text: #000000;
 $label-audio: #ffe23a;
@@ -39,11 +39,21 @@ $label-transfer-text: #47484b;
 $label-nostalgia: #e8a24a;
 $label-nostalgia-text: #2b1300;
 $label-cyberpunk: #ff2bd6;
-$label-cyberpunk-text: #ffffff;
+$label-cyberpunk-text: #3d0033;
 $label-arctic: #82d2fe;
 $label-arctic-text: #0b2a6f;
 $label-noir: #3a3a3a;
 $label-noir-text: #ffffff;
+$label-vintage: #b87945;
+$label-vintage-text: #1f0d00;
+$label-sepia: #c49a6c;
+$label-sepia-text: #2b1300;
+$label-dreamscape: #b69cff;
+$label-dreamscape-text: #2b174d;
+$label-emerald: #50b878;
+$label-emerald-text: #082b19;
+$label-fairy: #f5b8d8;
+$label-fairy-text: #4a1940;
 $panel: #ffffff;
 $panel-frame: #8fa6d6;
 $panel-text: #1b1b1f;
@@ -675,6 +685,11 @@ body[data-view="index"] .soft-key[data-action="toggle-view"] {
     cyberpunk: ($label-cyberpunk, $label-cyberpunk-text),
     arctic: ($label-arctic, $label-arctic-text),
     noir: ($label-noir, $label-noir-text),
+    vintage: ($label-vintage, $label-vintage-text),
+    sepia: ($label-sepia, $label-sepia-text),
+    dreamscape: ($label-dreamscape, $label-dreamscape-text),
+    emerald: ($label-emerald, $label-emerald-text),
+    fairy: ($label-fairy, $label-fairy-text),
   );
 
   @each $kind, $colors in $kinds {
@@ -1226,6 +1241,49 @@ body[data-view="index"] .soft-key[data-action="toggle-view"] {
   .bar-bottom {
     justify-content: center;
     padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.login-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, 100%);
+}
+
+// Icon + title box above the login form
+.panel-brand {
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-top: 2px solid $panel-frame;
+  }
+
+  .brand-icon {
+    @include pixel-corners;
+    flex: none;
+    outline: 2px solid $black;
+    outline-offset: -2px;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    min-width: 0;
+    strong {
+      font-size: $text * 2;
+      font-weight: normal;
+      line-height: 1;
+    }
+    small {
+      color: $panel-soft;
+      font-size: $text;
+    }
   }
 }
 

@@ -10,7 +10,7 @@ $storage = storageInfo($db, $userId, $config['storage_quota']);
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="csrf-token" content="<?= escape($_SESSION['csrf']) ?>">
   <title>PhotoStash Camera</title>
-  <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
+<?= headIcons() ?>  <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
   <script src="shared.js?v=<?= filemtime(__DIR__ . '/shared.js') ?>" defer></script>
   <script src="styles.js?v=<?= filemtime(__DIR__ . '/styles.js') ?>" defer></script>
   <script src="camera.js?v=<?= filemtime(__DIR__ . '/camera.js') ?>" defer></script>
