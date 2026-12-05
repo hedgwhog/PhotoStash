@@ -77,7 +77,7 @@ $storage = storageInfo($db, $userId, $config['storage_quota']);
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="csrf-token" content="<?= escape($_SESSION['csrf']) ?>">
   <title>PhotoStash</title>
-  <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
+<?= headIcons() ?>  <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
   <script src="shared.js?v=<?= filemtime(__DIR__ . '/shared.js') ?>" defer></script>
   <script src="app.js?v=<?= filemtime(__DIR__ . '/app.js') ?>" defer></script>
 </head>

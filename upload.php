@@ -76,8 +76,9 @@ if (str_starts_with($mimeType, 'video/')) {
     $kind = 'photo';
 }
 
-$style = $_POST['style'] ?? '';
-if (!preg_match('/^[a-z0-9-]{1,30}$/', $style)) {
+// null = transferred, '' = camera voice memo, otherwise the camera style key
+$style = $_POST['style'] ?? null;
+if ($style !== null && $style !== '' && !preg_match('/^[a-z0-9-]{1,30}$/', $style)) {
     $style = null;
 }
 

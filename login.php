@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PhotoStash Login</title>
-  <link rel="stylesheet" href="style.css">
+<?= headIcons() ?>  <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
 </head>
 <body class="screen-page login-page">
 
@@ -37,26 +37,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </header>
 
   <main class="stage">
-    <form method="post" class="panel panel-login">
-      <?= fieldCsrf() ?>
-      <h1 class="panel-head"><?= icon('user') ?>Log in</h1>
-
-      <div class="panel-form">
-        <input class="field" name="username" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" required autofocus>
-        <input class="field" name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <div class="login-stack">
+      <div class="panel panel-brand">
+        <div class="brand">
+          <img class="brand-icon" src="icons/icon-192.png" width="64" height="64" alt="">
+          <p class="brand-text"><strong>PhotoStash</strong><small>Stash your Photos!</small></p>
+        </div>
       </div>
 
-      <?php if ($error !== ''): ?>
-        <p class="panel-message panel-message-error"><?= escape($error) ?></p>
-      <?php else: ?>
-        <p class="panel-message"><small>Log in to your PhotoStash</small></p>
-      <?php endif; ?>
+      <form method="post" class="panel panel-login">
+        <?= fieldCsrf() ?>
+        <h1 class="panel-head"><?= icon('user') ?>Log in</h1>
 
-      <div class="panel-rows">
-        <button type="submit" class="row is-selected"><span class="row-num">1</span>Log in</button>
-        <a class="row" href="signup.php"><span class="row-num">2</span>Sign up instead</a>
-      </div>
-    </form>
+        <div class="panel-form">
+          <input class="field" name="username" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" required autofocus>
+          <input class="field" name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+        </div>
+
+        <?php if ($error !== ''): ?>
+          <p class="panel-message panel-message-error"><?= escape($error) ?></p>
+        <?php else: ?>
+          <p class="panel-message"><small>Log in to your PhotoStash</small></p>
+        <?php endif; ?>
+
+        <div class="panel-rows">
+          <button type="submit" class="row is-selected"><span class="row-num">1</span>Log in</button>
+          <a class="row" href="signup.php"><span class="row-num">2</span>Sign up instead</a>
+        </div>
+      </form>
+    </div>
   </main>
 
   <footer class="bar bar-bottom">
