@@ -62,6 +62,30 @@ function escape($text)
     return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
 }
 
+// Favicon, home screen icon, app manifest and link preview, shared by every page
+function headIcons()
+{
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $site = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    return <<<HTML
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-title" content="PhotoStash">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PhotoStash">
+  <meta property="og:description" content="Stash your Photos!">
+  <meta property="og:image" content="{$site}/icons/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+HTML;
+}
+
 function fieldCsrf()
 {
     return '<input type="hidden" name="csrf" value="' . escape($_SESSION['csrf']) . '">';
