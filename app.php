@@ -45,17 +45,9 @@ $db->exec('PRAGMA foreign_keys = ON'); // deleting a user deletes their files
 $db->exec('PRAGMA journal_mode = WAL'); // reads dont block writes
 $db->exec('PRAGMA busy_timeout = 5000'); // wait up to 5 sec if busy
 
-$databaseVersion = (int)$db->query('PRAGMA user_version')->fetchColumn();
-
-if ($databaseVersion === 0) {
-    $db->exec(file_get_contents(__DIR__ . '/schema.sql'));
-    $db->exec('PRAGMA user_version = 2');
-} elseif ($databaseVersion === 1) {
-    // new version expends database
-    $db->exec('ALTER TABLE media ADD COLUMN added_at TEXT');
-    $db->exec('UPDATE media SET added_at = created_at');
-    $db->exec('PRAGMA user_version = 2');
-}
+// Bring the database up to date (see database.php)
+require __DIR__ . '/database.php';
+runMigrations($db, __DIR__ . '/migrations'); // to migration
 
 function escape($text)
 {
