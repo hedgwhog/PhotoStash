@@ -1,25 +1,38 @@
 <?php
 require 'app.php';
+require 'ratelimit.php';
 
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     checkCsrf();
 
-    $username = strtolower(trim($_POST['username'] ?? ''));
-    $password = $_POST['password'] ?? '';
+    $username = strtolower(trim((string)($_POST['username'] ?? '')));
+    $password = (string)($_POST['password'] ?? '');
+    $ip = clientIp();
 
-    $query = $db->prepare('SELECT id, password_hash FROM users WHERE username = ?');
-    $query->execute([$username]);
-    $user = $query->fetch();
+    $wait = secondsUntilAllowed($db, 'login', $username, $ip);
 
-    if ($user && password_verify($password, $user['password_hash'])) {
-        logIn($user['id']);
-        redirect('index.php');
+    if ($wait > 0) {
+        $error = waitMessage($wait);
+    } else {
+        $query = $db->prepare('SELECT id, password_hash FROM users WHERE username = ?');
+        $query->execute([$username]);
+        $user = $query->fetch();
+
+        // Check hash
+        $passwordOk = password_verify($password, $user['password_hash'] ?? waitPasswordHash);
+
+        if ($user && $passwordOk) {
+            clearAttempts($db, $username, $ip);
+            logIn($user['id']);
+            redirect('index.php');
+        }
+
+        recordAttempt($db, 'login', $username, $ip);
+        sleep(1); // slow down password guessing
+        $error = 'Wrong username or password.';
     }
-
-    sleep(1); // slow down password guessing
-    $error = 'Wrong username or password.';
 }
 ?>
 <!doctype html>
