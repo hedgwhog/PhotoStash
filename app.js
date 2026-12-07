@@ -177,6 +177,7 @@ function show(index) {
   arrowPrev.hidden = (current === 0);
   arrowNext.hidden = (current === items.length - 1);
   updateSpecs();
+  remember(item.id);
 
   if (item.kind === 'photo') {
     // First Thumbnail, then swap full photo
@@ -310,6 +311,7 @@ function renderIndex() {
   topTitle.textContent = 'Index';
 
   const item = items[current];
+  remember(item.id);
   indexInfo.textContent = pad(current + 1) + ' ' + item.title.toUpperCase() + '  ' + item.date + ' ' + item.time + '  ' + item.ext;
 }
 
@@ -360,7 +362,6 @@ function makeTile(item, index) {
   return tile;
 }
 
-// e.g. "label label-style label-arctic"
 function styleLabelClass(item) {
   if (item.source === 'upload') {
     return 'label label-transfer';
@@ -479,7 +480,6 @@ function openRename() {
   input.select();
 }
 
-// show the same file after the page reloads (check if it still works)
 document.getElementById('renameForm').addEventListener('submit', () => {
   remember(items[current].id);
 });
@@ -647,10 +647,9 @@ document.addEventListener('fullscreenchange', () => {
   }
 });
 
-// remember due of reloads
 function remember(id) {
   try {
-    sessionStorage.setItem('photostash-current', String(id));
+    localStorage.setItem('photostash-current', String(id));
   } catch (error) {
     // private browsing: skip
   }
@@ -682,8 +681,7 @@ setView(remembered.view === 'index' ? 'index' : 'single');
 
 function takeRemembered() {
   try {
-    const id = sessionStorage.getItem('photostash-current');
-    sessionStorage.removeItem('photostash-current');
+    const id = localStorage.getItem('photostash-current');
     return { id, view: sessionStorage.getItem('photostash-view') };
   } catch (error) {
     return { id: null, view: null };

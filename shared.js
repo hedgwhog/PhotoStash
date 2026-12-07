@@ -192,7 +192,7 @@ const Overlay = {
     if (this.panel && this.panel.dataset.back) {
       const from = this.panel.id;
       this.open(this.panel.dataset.back);
-      // keep the row that opened the sub-menu selected
+      // keep the row opened
       const opener = this.rows().findIndex((row) => row.dataset.submenu === from);
       if (opener !== -1) {
         this.select(opener);
@@ -238,7 +238,7 @@ const Overlay = {
       return true;
     }
     if (typing) {
-      return false; // let the text field handle it
+      return false; // text field handles it
     }
 
     const row = this.rows()[this.selected];
@@ -259,7 +259,7 @@ const Overlay = {
     }
 
     // keys pick matching row
-    if (/^[0-9]$/.test(event.key)) {
+    if (/^[0-9*#]$/.test(event.key)) {
       const numbered = this.panel.querySelector('.row[data-key="' + event.key + '"]:not([hidden])');
       if (numbered) {
         event.preventDefault();
@@ -288,14 +288,27 @@ if (Overlay.element) {
       Overlay.close();
       return;
     }
-    // Title bar of a sub-menu doubles as its back button
+    // Title bar 
     if (event.target.closest('[data-overlay-back]')) {
+      Overlay.back();
+      return;
+    }
+    const themeRow = event.target.closest('[data-theme-pick]');
+    if (themeRow) {
+      Theme.set(themeRow.dataset.themePick);
       Overlay.back();
       return;
     }
     const opener = event.target.closest('[data-submenu]');
     if (opener) {
       Overlay.open(opener.dataset.submenu);
+    }
+  });
+
+  // icon themes
+  Overlay.element.addEventListener('setting', (event) => {
+    if (event.target.dataset.setting === 'theme') {
+      Theme.step(event.detail);
     }
   });
 
@@ -309,6 +322,55 @@ if (Overlay.element) {
     }
   });
 }
+
+const Theme = {
+  STORAGE_KEY: 'photostash-theme',
+
+  rows() {
+    return Array.from(document.querySelectorAll('[data-theme-pick]'));
+  },
+
+  current() {
+    return document.documentElement.dataset.theme || 'ocean';
+  },
+
+  set(name) {
+    document.documentElement.dataset.theme = name;
+    try {
+      localStorage.setItem(this.STORAGE_KEY, name);
+    } catch (error) {
+      // private browsing: only this page
+    }
+    this.update();
+  },
+
+  step(amount) {
+    const names = this.rows().map((row) => row.dataset.themePick);
+    if (names.length === 0) {
+      return;
+    }
+    const index = Math.max(0, names.indexOf(this.current()));
+    this.set(names[(index + amount + names.length) % names.length]);
+  },
+  
+  update() {
+    const name = this.current();
+    let label = name;
+    for (const row of this.rows()) {
+      const isCurrent = row.dataset.themePick === name;
+      row.toggleAttribute('data-default', isCurrent);
+      row.toggleAttribute('aria-current', isCurrent);
+      if (isCurrent) {
+        label = row.textContent.replace(/^\d+/, '').trim();
+      }
+    }
+    for (const value of document.querySelectorAll('[data-theme-value]')) {
+      value.textContent = label;
+    }
+  },
+};
+
+Theme.update();
 
 let noticeTimer = null;
 

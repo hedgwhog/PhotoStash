@@ -142,6 +142,7 @@ $storage = storageInfo($db, $userId, $config['storage_quota']);
           <button type="button" class="row" data-action="info" data-key="8" data-needs-file><span class="row-num">8</span><?= icon('info') ?>Info</button>
           <button type="button" class="row" data-action="full" data-key="9" data-needs-file><span class="row-num">9</span><?= icon('full') ?>Full screen</button>
           <hr>
+          <button type="button" class="row" data-submenu="menuSettings" data-key="*"><span class="row-num">*</span><?= icon('settings') ?>Settings<span class="row-value"><span data-theme-value>Ocean</span></span></button>
           <button type="button" class="row" data-action="logout" data-key="0"><span class="row-num">0</span><?= icon('logout') ?>Log out</button>
         </div>
         <p class="panel-hint"><span>▲▼ Select</span><span>● OK</span><span class="desktop-only">Esc Back</span><span class="phone-only">Tap outside: Back</span></p>
@@ -158,6 +159,8 @@ $storage = storageInfo($db, $userId, $config['storage_quota']);
         </div>
         <p class="panel-hint"><span>▲▼ Select</span><span>● OK</span><span class="desktop-only">Esc Back</span><span class="phone-only">Tap title: Back</span></p>
       </section>
+
+      <?= settingsPanels('menuMain') ?>
 
       <section class="panel panel-dialog" id="dialogDelete" hidden>
         <h2 class="panel-head"><?= icon('delete') ?>Delete</h2>
@@ -237,7 +240,7 @@ $storage = storageInfo($db, $userId, $config['storage_quota']);
     <button type="button" class="key" data-action="next">Next<?= icon('right') ?></button>
   </nav>
 
-  <!--icon template-->
+  <!--icon-->
   <template id="iconNote"><?= icon('note', 'x2') ?></template>
 
   <!-- Hidden helpers (data)-->

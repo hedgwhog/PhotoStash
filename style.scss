@@ -1,26 +1,93 @@
 @use "sass:list";
+@use "sass:map";
+
+// themes
+$themes: (
+  ocean: (
+    blue-shine: #4f86ec, blue: #1f56c8, navy: #0b2a6f, bar-text: #ffffff, bar-soft: #cfe0ff,
+    sky-shine: #eaf2ff, sky: #cfe0ff, sky-dark: #b7cdf6, sky-text: #1b1b1f, sky-soft: #5a6378,
+    orange-shine: #ffc04a, orange: #ff8a00, orange-dark: #c45f00, orange-text: #2b1300,
+    key: #0b2a6f, key-shine: #1f56c8, key-dark: #061a48, key-text: #ffffff,
+    panel: #ffffff, panel-frame: #8fa6d6, panel-text: #1b1b1f, panel-soft: #5f6880, panel-hint: #eaf2ff,
+    row-number: #0b2a6f, row-number-text: #ffffff, tile-edge: #3a3f4c,
+  ),
+  sakura: (
+    blue-shine: #ff8fc0, blue: #d6337a, navy: #a3155a, bar-text: #ffffff, bar-soft: #ffe0ef,
+    sky-shine: #fff4f9, sky: #ffdcec, sky-dark: #f7bcd7, sky-text: #3a1024, sky-soft: #8a4f6a,
+    orange-shine: #fff3a0, orange: #ffd23f, orange-dark: #c99a00, orange-text: #3a2a00,
+    key: #a3155a, key-shine: #d6337a, key-dark: #650a37, key-text: #ffffff,
+    panel: #ffffff, panel-frame: #f2a3c6, panel-text: #2a0f1c, panel-soft: #8a4f6a, panel-hint: #fff0f6,
+    row-number: #a3155a, row-number-text: #ffffff, tile-edge: #5a3a48,
+  ),
+  silver: (
+    blue-shine: #b3bac4, blue: #6b737e, navy: #3a4049, bar-text: #ffffff, bar-soft: #e3e6ea,
+    sky-shine: #f7f8fa, sky: #e1e4e8, sky-dark: #c4c9d0, sky-text: #15181c, sky-soft: #5c636d,
+    orange-shine: #a8d8ff, orange: #3d9bff, orange-dark: #1a5fb0, orange-text: #04172c,
+    key: #3a4049, key-shine: #6b737e, key-dark: #1e2228, key-text: #ffffff,
+    panel: #ffffff, panel-frame: #a9b1bb, panel-text: #15181c, panel-soft: #5c636d, panel-hint: #f0f2f4,
+    row-number: #3a4049, row-number-text: #ffffff, tile-edge: #4a5058,
+  ),
+  black: (
+    blue-shine: #5a5d66, blue: #2c2e34, navy: #111216, bar-text: #ffffff, bar-soft: #c9ccd2,
+    sky-shine: #f2f3f5, sky: #d6d8dc, sky-dark: #b6b9bf, sky-text: #111216, sky-soft: #575a62,
+    orange-shine: #d4ff8a, orange: #8be02c, orange-dark: #4f8f0e, orange-text: #0f2200,
+    key: #111216, key-shine: #3a3d44, key-dark: #000000, key-text: #ffffff,
+    panel: #ffffff, panel-frame: #8a8d95, panel-text: #111216, panel-soft: #575a62, panel-hint: #eeeff1,
+    row-number: #111216, row-number-text: #ffffff, tile-edge: #3a3d44,
+  ),
+  ruby: (
+    blue-shine: #ff6b75, blue: #c8141f, navy: #6e0710, bar-text: #ffffff, bar-soft: #ffd3d6,
+    sky-shine: #fff6f6, sky: #f3dfe0, sky-dark: #e2c2c4, sky-text: #24090c, sky-soft: #7a5357,
+    orange-shine: #ffe896, orange: #f5bd1f, orange-dark: #a57800, orange-text: #2a1a00,
+    key: #6e0710, key-shine: #c8141f, key-dark: #3f0308, key-text: #ffffff,
+    panel: #ffffff, panel-frame: #d9a3a8, panel-text: #24090c, panel-soft: #7a5357, panel-hint: #fbefef,
+    row-number: #6e0710, row-number-text: #ffffff, tile-edge: #4a3a3c,
+  ),
+);
+@mixin theme-vars($colors) {
+  @if map.keys($colors) != map.keys(map.get($themes, ocean)) {
+    @error "Theme is missing colors or has them in a different order";
+  }
+  @each $name, $value in $colors {
+    --#{"" + $name}: #{$value};
+  }
+}
+
+:root,
+[data-theme="ocean"] {
+  @include theme-vars(map.get($themes, ocean));
+}
+
+@each $theme, $colors in $themes {
+  @if $theme != ocean {
+    [data-theme="#{$theme}"] {
+      @include theme-vars($colors);
+    }
+  }
+}
 
 // Colors
-$blue-shine: #4f86ec;
-$blue: #1f56c8;
-$navy: #0b2a6f;
-$bar-text: #ffffff;
-$sky-shine: #eaf2ff;
-$sky: #cfe0ff;
-$sky-dark: #b7cdf6;
-$sky-text: #1b1b1f;
-$sky-soft: #6b7488;
-$orange-shine: #ffc04a;
-$orange: #ff8a00;
-$orange-dark: #c45f00;
-$orange-text: #2b1300;
-$key: $navy;
-$key-shine: $blue;
-$key-dark: #061a48;
-$key-text: #ffffff;
+$blue-shine: var(--blue-shine);
+$blue: var(--blue);
+$navy: var(--navy);
+$bar-text: var(--bar-text);
+$bar-soft: var(--bar-soft);
+$sky-shine: var(--sky-shine);
+$sky: var(--sky);
+$sky-dark: var(--sky-dark);
+$sky-text: var(--sky-text);
+$sky-soft: var(--sky-soft);
+$orange-shine: var(--orange-shine);
+$orange: var(--orange);
+$orange-dark: var(--orange-dark);
+$orange-text: var(--orange-text);
+$key: var(--key);
+$key-shine: var(--key-shine);
+$key-dark: var(--key-dark);
+$key-text: var(--key-text);
 $black: #000000;
 $screen: #000000;
-$tile-edge: #3a3f4c;
+$tile-edge: var(--tile-edge);
 $media-text: #ffffff;
 $media-outline: #000000;
 $id-number: #ffe23a;
@@ -54,19 +121,19 @@ $label-emerald: #50b878;
 $label-emerald-text: #082b19;
 $label-fairy: #f5b8d8;
 $label-fairy-text: #4a1940;
-$panel: #ffffff;
-$panel-frame: #8fa6d6;
-$panel-text: #1b1b1f;
-$panel-soft: #6b7488;
-$panel-hint: #eaf2ff;
-$row-number: $navy;
-$row-number-text: #ffffff;
+$panel: var(--panel);
+$panel-frame: var(--panel-frame);
+$panel-text: var(--panel-text);
+$panel-soft: var(--panel-soft);
+$panel-hint: var(--panel-hint);
+$row-number: var(--row-number);
+$row-number-text: var(--row-number-text);
 $danger: #e0202e;
 $button: #d9dde6;
 $button-shine: #ffffff;
 $button-dark: #9aa1b2;
 $button-text: #2a2f3a;
-$progress: #ff8a00;
+$progress: $orange;
 $progress-empty: #ffffff;
 $rec: #ff3030;
 $shutter: #e0202e;
@@ -665,7 +732,7 @@ body[data-view="index"] .soft-key[data-action="toggle-view"] {
 
 .library .media-top-left {
   @include device(phone) {
-    top: 52px;
+    top: 8px;
     right: 8px;
   }
 }
@@ -858,12 +925,11 @@ body[data-view="index"] .soft-key[data-action="toggle-view"] {
     font-weight: normal;
     small {
       margin-left: auto;
-      color: $sky;
+      color: $bar-soft;
       font-size: $text;
     }
   }
 
-  // Sub-menu title that doubles as the back button
   &-back {
     @include button-reset;
     display: flex;
@@ -875,7 +941,7 @@ body[data-view="index"] .soft-key[data-action="toggle-view"] {
     padding: 0 8px;
     &:hover,
     &:focus-visible {
-      color: $sky;
+      color: $bar-soft;
       outline: none;
     }
   }
@@ -1026,11 +1092,19 @@ body[data-view="index"] .soft-key[data-action="toggle-view"] {
   }
 }
 
+// theme list
+.theme-swatch {
+  flex: none;
+  @include size(30px, 16px);
+  outline: 2px solid $black;
+  background: linear-gradient(90deg, $blue 0 33%, $sky 33% 66%, $orange 66%);
+}
+
 .field {
   width: calc(100% - 32px);
   margin: 0 16px 8px;
   padding: 6px 8px;
-  border: 2px solid $navy;
+  border: 2px solid $row-number;
   border-radius: 0;
   background: $panel;
   color: $panel-text;
@@ -1252,7 +1326,7 @@ body[data-view="index"] .soft-key[data-action="toggle-view"] {
   width: min(420px, 100%);
 }
 
-// Icon + title box above the login form
+// Icon + title box above the login/signup form
 .panel-brand {
   .brand {
     display: flex;

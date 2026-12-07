@@ -53,8 +53,6 @@ if (storageUsedBy($db, $userId) + $upload['size'] > $config['storage_quota']) {
 }
 
 $mimeType = detectFileType($upload['tmp_name']);
-
-// Audio recorded in the browser can look like video: trust the browser here
 $browserSaysAudio = str_starts_with((string)$upload['type'], 'audio/');
 
 if ($browserSaysAudio && $mimeType === 'video/mp4') {
@@ -76,7 +74,6 @@ if (str_starts_with($mimeType, 'video/')) {
     $kind = 'photo';
 }
 
-// null = transferred, '' = camera voice memo, otherwise the camera style key
 $style = $_POST['style'] ?? null;
 if ($style !== null && $style !== '' && !preg_match('/^[a-z0-9-]{1,30}$/', $style)) {
     $style = null;
