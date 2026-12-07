@@ -14,7 +14,7 @@ if (!$item) {
     exit('Not found');
 }
 
-$path = $storageDir . '/' . $item['stored_name'];
+$path = mediaPath($item);
 $mimeType = $item['mime'];
 
 if (isset($_GET['thumb'])) {

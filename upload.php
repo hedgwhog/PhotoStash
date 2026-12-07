@@ -80,7 +80,7 @@ if ($style !== null && $style !== '' && !preg_match('/^[a-z0-9-]{1,30}$/', $styl
 }
 
 $storedName = bin2hex(random_bytes(16)) . '.' . ALLOWED_TYPES[$mimeType];
-$storedPath = $storageDir . '/' . $storedName;
+$storedPath = mediaPath(['user_id' => $userId, 'stored_name' => $storedName]);
 
 if (!move_uploaded_file($upload['tmp_name'], $storedPath)) {
     respondWithError('Could not save the file.');
