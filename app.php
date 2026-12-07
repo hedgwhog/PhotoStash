@@ -17,8 +17,23 @@ if (!is_dir($storageDir)) {
     mkdir($storageDir, 0700, true);
 }
 
-// Session
 $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+
+// Security headers for every page and file
+header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; "
+    . "img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; "
+    . "manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+header('X-Frame-Options: DENY'); // frame-blocking for older browsers
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header('Cross-Origin-Opener-Policy: same-origin');
+header('Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
+header_remove('X-Powered-By'); // don't tell visitors the PHP version
+if ($isHttps) {
+    header('Strict-Transport-Security: max-age=15552000'); // only use https for 180 days
+}
+
+// Session
 
 session_set_cookie_params([
     'httponly' => true,
@@ -45,7 +60,6 @@ $db->exec('PRAGMA foreign_keys = ON'); // deleting a user deletes their files
 $db->exec('PRAGMA journal_mode = WAL'); // reads dont block writes
 $db->exec('PRAGMA busy_timeout = 5000'); // wait up to 5 sec if busy
 
-// Bring the database up to date (see database.php)
 require __DIR__ . '/database.php';
 runMigrations($db, __DIR__ . '/migrations'); // to migration
 
@@ -75,7 +89,7 @@ function headIcons()
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <script>try { var theme = localStorage.getItem('photostash-theme'); if (theme) document.documentElement.dataset.theme = theme; } catch (error) {}</script>
+  <script src="theme.js"></script>
 HTML;
 }
 
