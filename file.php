@@ -2,27 +2,24 @@
 require 'app.php';
 $userId = requireLogin();
 session_write_close(); // dont block other requests during long downloads
+header('Cache-Control: private, no-store');
 
-$mediaId = (int)($_GET['id'] ?? 0);
-
-$query = $db->prepare('SELECT * FROM media WHERE id = ? AND user_id = ?');
-$query->execute([$mediaId, $userId]);
-$item = $query->fetch();
-
-if (!$item) {
-    http_response_code(404);
-    exit('Not found');
+if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
+    http_response_code(405);
+    header('Allow: GET, HEAD');
+    exit;
 }
 
-$path = mediaPath($item);
-$mimeType = $item['mime'];
+$item = findViewableMedia($db, $userId, $_GET['id'] ?? '');
+$path = $item ? mediaPath($item) : '';
+$mimeType = $item['mime'] ?? '';
 
-if (isset($_GET['thumb'])) {
+if ($item && isset($_GET['thumb'])) {
     $path = $path . '.thumb.jpg';
     $mimeType = 'image/jpeg';
 }
 
-if (!is_file($path)) {
+if (!$item || !is_file($path)) {
     http_response_code(404);
     exit('Not found');
 }
@@ -30,15 +27,18 @@ if (!is_file($path)) {
 $fileSize = filesize($path);
 
 header('Content-Type: ' . $mimeType);
-header('X-Content-Type-Options: nosniff');
-header('Cache-Control: private, max-age=86400');
 header('Accept-Ranges: bytes');
+header("Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+header('Cross-Origin-Resource-Policy: same-origin'); // embedded removed
 
-if (isset($_GET['download'])) {
-    $originalName = $item['original_name'];
-    $safeName = preg_replace('/[^A-Za-z0-9._ -]/', '_', $originalName);
+$name = downloadName($item);
+$asciiName = preg_replace('/[^A-Za-z0-9._ -]/', '_', $name);
+$disposition = isset($_GET['download']) ? 'attachment' : 'inline';
+header('Content-Disposition: ' . $disposition . '; filename="' . $asciiName . '"; filename*=UTF-8\'\'' . rawurlencode($name));
 
-    header('Content-Disposition: attachment; filename="' . $safeName . '"; filename*=UTF-8\'\'' . rawurlencode($originalName));
+if ($fileSize === 0) {
+    header('Content-Length: 0');
+    exit;
 }
 
 $start = 0;

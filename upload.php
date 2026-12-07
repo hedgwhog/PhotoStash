@@ -90,11 +90,12 @@ $hasThumbnail = saveThumbnail($_FILES['thumb'] ?? null, $storedPath . '.thumb.jp
 $takenAt = findDate($storedPath, $mimeType, $_POST['modified'] ?? 0);
 
 $insert = $db->prepare('
-    INSERT INTO media (user_id, stored_name, original_name, mime, kind, style, size_bytes, has_thumb, created_at, added_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO media (user_id, public_id, stored_name, original_name, mime, kind, style, size_bytes, has_thumb, created_at, added_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ');
 $insert->execute([
     $userId,
+    newPublicId(),
     $storedName,
     mb_substr(basename($upload['name']), 0, 255),
     $mimeType,

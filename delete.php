@@ -7,11 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 checkCsrf();
 
-$mediaId = (int)($_POST['id'] ?? 0);
-
-$query = $db->prepare('SELECT id, user_id, stored_name FROM media WHERE id = ? AND user_id = ?');
-$query->execute([$mediaId, $userId]);
-$item = $query->fetch();
+$item = findOwnMedia($db, $userId, $_POST['id'] ?? '');
 
 if ($item) {
     $filePath = mediaPath($item);
