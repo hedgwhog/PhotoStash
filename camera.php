@@ -52,6 +52,7 @@ $storage = storageInfo($db, $userId, $config['storage_quota']);
           <hr>
           <button type="button" class="row" data-action="save" data-key="4"><span class="row-num">4</span><?= icon('save') ?>Save last</button>
           <a class="row" href="index.php" data-key="5"><span class="row-num">5</span><?= icon('back') ?>Library</a>
+          <button type="button" class="row" data-submenu="menuSettings" data-key="*"><span class="row-num">*</span><?= icon('settings') ?>Settings<span class="row-value"><span data-theme-value>Ocean</span></span></button>
         </div>
         <p class="panel-hint"><span>▲▼ Select</span><span>● OK</span><span class="desktop-only">Esc Back</span><span class="phone-only">Tap outside: Back</span></p>
       </section>
@@ -67,6 +68,8 @@ $storage = storageInfo($db, $userId, $config['storage_quota']);
         <div class="panel-rows" id="styleRows"></div>
         <p class="panel-hint"><span>▲▼ Select</span><span>● OK</span><span class="desktop-only">Esc Back</span><span class="phone-only">Tap title: Back</span></p>
       </section>
+
+      <?= settingsPanels('menuCamera') ?>
     </div>
 
     <select id="styleSelect" hidden></select>

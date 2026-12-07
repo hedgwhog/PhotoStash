@@ -212,7 +212,7 @@ function fillModes() {
   MODES.forEach((key, index) => modeRows.append(makeChoiceRow('pick-mode', MODE_LABEL[key], index)));
 }
 
-// One row in a Mode/Style sub-menu; keys 1-9 pick the first nine
+// rows menu
 function makeChoiceRow(action, name, index) {
   const row = document.createElement('button');
   row.type = 'button';

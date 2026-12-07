@@ -62,12 +62,13 @@ function escape($text)
     return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
 }
 
-// Favicon, home screen icon, app manifest and link preview, shared by every page
+// icons
 function headIcons()
 {
     $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
     $site = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-    return <<<HTML
+    return 
+<<<HTML
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -82,7 +83,7 @@ function headIcons()
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-
+  <script>try { var theme = localStorage.getItem('photostash-theme'); if (theme) document.documentElement.dataset.theme = theme; } catch (error) {}</script>
 HTML;
 }
 
@@ -219,6 +220,8 @@ function icon($name, $size = '')
         'play' => ['', '', '...##', '...###', '...####', '...#####', '...######', '...#######', '...######', '...#####', '...####', '...###', '...##'],
         'left' => ['', '', '', '........##', '......####', '....######', '..########', '....######', '......####', '........##'],
         'right' => ['', '', '', '..##', '..####', '..######', '..########', '..######', '..####', '..##'],
+        'settings' => ['', '......###', '..##..###..##', '..###########', '...###...###', '.####.....####', '.###.......###', '.###.......###', '.####.....####', '...###...###', '..###########', '..##..###..##', '......###'],
+        'theme' => ['', '....#######', '....#.....#', '....#.....#', '....#.....#', '....#######', '...#########', '....#######', '....#.#.#.#', '....#######', '....#.#.#.#', '....#######'],
         'ok' => ['', '....######', '...#......#', '..#........#', '..#..####..#', '..#..####..#', '..#..####..#', '..#..####..#', '..#........#', '...#......#', '....######'],
     ];
 
@@ -235,4 +238,41 @@ function icon($name, $size = '')
     $class = 'icon' . ($size !== '' ? ' icon-' . $size : '');
     return '<svg class="' . $class . '" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">'
         . '<path d="' . $path . '" fill="currentColor"/></svg>';
+}
+
+// themes
+function themes()
+{
+    return [
+        'ocean' => 'Ocean',
+        'sakura' => 'Sakura',
+        'silver' => 'Silver',
+        'black' => 'Black',
+        'ruby' => 'Ruby',
+    ];
+}
+
+// Settings
+function settingsPanels($back)
+{
+    $hint = '<p class="panel-hint"><span>▲▼ Select</span><span>● OK</span><span class="desktop-only">Esc Back</span><span class="phone-only">Tap title: Back</span></p>';
+
+    $html = '<section class="panel" id="menuSettings" data-back="' . escape($back) . '" hidden>'
+        . '<h2 class="panel-head"><button type="button" class="panel-back" data-overlay-back aria-label="Back to Menu">' . icon('back') . 'Settings</button></h2>'
+        . '<div class="panel-rows">'
+        . '<button type="button" class="row" data-submenu="menuTheme" data-setting="theme" data-key="1" data-default><span class="row-num">1</span>' . icon('theme') . 'Theme<span class="row-value"><span data-theme-value>Ocean</span></span></button>'
+        . '</div>'
+        . '<p class="panel-hint"><span>▲▼ Select</span><span>◀▶ Change</span><span class="desktop-only">Esc Back</span><span class="phone-only">Tap title: Back</span></p>'
+        . '</section>';
+
+    $html .= '<section class="panel" id="menuTheme" data-back="menuSettings" hidden>'
+        . '<h2 class="panel-head"><button type="button" class="panel-back" data-overlay-back aria-label="Back to Settings">' . icon('back') . 'Theme</button></h2>'
+        . '<div class="panel-rows">';
+    $number = 1;
+    foreach (themes() as $key => $label) {
+        $html .= '<button type="button" class="row" data-theme-pick="' . escape($key) . '" data-key="' . $number . '">'
+            . '<span class="row-num">' . $number++ . '</span>'
+            . '<span class="theme-swatch" data-theme="' . escape($key) . '"></span>' . escape($label) . '</button>';
+    }
+    return $html . '</div>' . $hint . '</section>';
 }
