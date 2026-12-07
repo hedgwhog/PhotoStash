@@ -17,16 +17,37 @@ if (!is_dir($storageDir)) {
     mkdir($storageDir, 0700, true);
 }
 
-// Each account has its own folder (sorted per user)
 function userStorageDir($userId)
 {
-    global $storageDir;
-    $folder = $storageDir . '/' . (int)$userId;
+    global $storageDir, $db;
+    static $folders = [];
+
+    $userId = (int)$userId;
+    if (isset($folders[$userId])) {
+        return $folders[$userId];
+    }
+
+    $query = $db->prepare('SELECT username FROM users WHERE id = ?');
+    $query->execute([$userId]);
+    $username = (string)$query->fetchColumn();
+
+    // Old accounts can have any username, so keep only safe characters
+    $label = preg_replace('/[^a-z0-9_.]/', '_', $username);
+    $prefix = sprintf('%04d', $userId);
+    $folder = $storageDir . '/' . $prefix . ($label !== '' ? ' (' . $label . ')' : '');
 
     if (!is_dir($folder)) {
-        mkdir($folder, 0700, true);
+        $existing = array_merge(glob($storageDir . '/' . $prefix . ' (*)', GLOB_ONLYDIR) ?: [], glob($storageDir . '/' . $prefix, GLOB_ONLYDIR) ?: [], glob($storageDir . '/' . $userId, GLOB_ONLYDIR) ?: []);
+
+        if ($existing) {
+            if (!@rename($existing[0], $folder)) {
+                $folder = $existing[0]; // couldn't rename: keep using the old name
+            }
+        } else {
+            mkdir($folder, 0700, true);
+        }
     }
-    return $folder;
+    return $folders[$userId] = $folder;
 }
 
 function mediaPath($item)
@@ -75,6 +96,7 @@ $db->exec('PRAGMA journal_mode = WAL'); // reads dont block writes
 $db->exec('PRAGMA busy_timeout = 5000'); // wait up to 5 sec if busy
 
 require __DIR__ . '/database.php';
+require __DIR__ . '/media.php';
 runMigrations($db, __DIR__ . '/migrations'); // to migration
 
 function escape($text)

@@ -2,18 +2,14 @@
 require 'app.php';
 $userId = requireLogin();
 
-$mediaId = (int)($_GET['id'] ?? 0);
-
-$query = $db->prepare('SELECT id, kind, original_name FROM media WHERE id = ? AND user_id = ?');
-$query->execute([$mediaId, $userId]);
-$item = $query->fetch();
+$item = findViewableMedia($db, $userId, $_GET['id'] ?? '');
 
 if (!$item) {
     http_response_code(404);
     exit('Not found');
 }
 
-$fileUrl = 'file.php?id=' . (int)$item['id'];
+$fileUrl = 'file.php?id=' . rawurlencode($item['public_id']);
 ?>
 <!doctype html>
 <html>
