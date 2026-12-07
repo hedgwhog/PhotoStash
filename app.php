@@ -17,24 +17,38 @@ if (!is_dir($storageDir)) {
     mkdir($storageDir, 0700, true);
 }
 
+// Each account has its own folder (sorted per user)
+function userStorageDir($userId)
+{
+    global $storageDir;
+    $folder = $storageDir . '/' . (int)$userId;
+
+    if (!is_dir($folder)) {
+        mkdir($folder, 0700, true);
+    }
+    return $folder;
+}
+
+function mediaPath($item)
+{
+    return userStorageDir($item['user_id']) . '/' . basename($item['stored_name']);
+}
+
 $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 
 // Security headers for every page and file
-header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; "
-    . "img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; "
-    . "manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
-header('X-Frame-Options: DENY'); // frame-blocking for older browsers
+header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; " . "img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; " . "manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+header('X-Frame-Options: DENY'); // frame blocking for older browsers
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header('Cross-Origin-Opener-Policy: same-origin');
 header('Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
-header_remove('X-Powered-By'); // don't tell visitors the PHP version
+header_remove('X-Powered-By'); // dont share the php version
 if ($isHttps) {
     header('Strict-Transport-Security: max-age=15552000'); // only use https for 180 days
 }
 
 // Session
-
 session_set_cookie_params([
     'httponly' => true,
     'secure' => $isHttps,

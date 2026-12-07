@@ -9,12 +9,12 @@ checkCsrf();
 
 $mediaId = (int)($_POST['id'] ?? 0);
 
-$query = $db->prepare('SELECT id, stored_name FROM media WHERE id = ? AND user_id = ?');
+$query = $db->prepare('SELECT id, user_id, stored_name FROM media WHERE id = ? AND user_id = ?');
 $query->execute([$mediaId, $userId]);
 $item = $query->fetch();
 
 if ($item) {
-    $filePath = $storageDir . '/' . $item['stored_name'];
+    $filePath = mediaPath($item);
     $thumbnailPath = $filePath . '.thumb.jpg';
 
     if (is_file($filePath)) {
