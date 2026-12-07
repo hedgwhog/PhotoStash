@@ -1,19 +1,28 @@
 <?php
 require 'app.php';
+require 'ratelimit.php';
 
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     checkCsrf();
 
-    $username = strtolower(trim($_POST['username'] ?? ''));
-    $password = $_POST['password'] ?? '';
+    $username = strtolower(trim((string)($_POST['username'] ?? '')));
+    $password = (string)($_POST['password'] ?? '');
+    $ip = clientIp();
+
+    $wait = secondsUntilAllowed($db, 'signup', $username, $ip);
+    if ($wait === 0) {
+        recordAttempt($db, 'signup', $username, $ip);
+    }
 
     $query = $db->prepare('SELECT id FROM users WHERE username = ?');
     $query->execute([$username]);
     $usernameTaken = (bool)$query->fetch();
 
-    if ($username === '') {
+    if ($wait > 0) {
+        $error = waitMessage($wait);
+    } elseif ($username === '') {
         $error = 'Please enter a username.';
     } elseif (strlen($password) < 8) {
         $error = 'Your password must be at least 8 characters.';
