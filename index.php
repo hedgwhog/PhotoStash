@@ -17,25 +17,19 @@ if (!isset($types[$type])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'rename') {
   checkCsrf();
 
-  $query = $db->prepare('SELECT id, original_name FROM media WHERE id = ? AND user_id = ?');
-  $query->execute([(int)($_POST['id'] ?? 0), $userId]);
-  $item = $query->fetch();
+  $item = findOwnMedia($db, $userId, $_POST['id'] ?? '');
 
-  // Strip slashes and control characters
   $newName = (string)($_POST['name'] ?? '');
   $newName = trim(preg_replace('/[\/\\\\\x00-\x1F\x7F]/u', '', $newName) ?? '');
   if ($item && $newName !== '') {
-    $extension = pathinfo($item['original_name'], PATHINFO_EXTENSION);
-    if ($extension !== '' && strtolower(pathinfo($newName, PATHINFO_EXTENSION)) !== strtolower($extension)) {
-      $newName .= '.' . $extension;
-    }
+    $newName = withExtension($newName, pathinfo($item['stored_name'], PATHINFO_EXTENSION));
     $update = $db->prepare('UPDATE media SET original_name = ? WHERE id = ?');
     $update->execute([mb_substr($newName, 0, 255), $item['id']]);
   }
   redirect('index.php?type=' . urlencode($type));
 }
 
-$columns = 'id, kind, style, original_name, size_bytes, has_thumb, created_at, added_at';
+$columns = 'public_id, kind, style, original_name, size_bytes, has_thumb, created_at, added_at';
 
 if ($type === 'all') {
   $query = $db->prepare("SELECT $columns FROM media WHERE user_id = ? ORDER BY id");
@@ -48,7 +42,7 @@ if ($type === 'all') {
 $items = [];
 foreach ($query->fetchAll() as $row) {
   $items[] = [
-    'id' => (int)$row['id'],
+    'id' => $row['public_id'], // random id
     'kind' => $row['kind'],
     'name' => $row['original_name'],
     'title' => pathinfo($row['original_name'], PATHINFO_FILENAME),
