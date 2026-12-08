@@ -180,6 +180,11 @@ const Overlay = {
     } else {
       this.select(start);
     }
+
+    const field = this.panel.querySelector('[data-focus]');
+    if (field) {
+      field.focus();
+    }
   },
 
   close() {
@@ -319,6 +324,13 @@ if (Overlay.element) {
       if (index !== -1 && index !== Overlay.selected) {
         Overlay.select(index);
       }
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const startPanel = Overlay.element.querySelector('[data-open-on-load]');
+    if (startPanel) {
+      Overlay.open(startPanel.id);
     }
   });
 }
