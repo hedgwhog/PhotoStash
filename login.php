@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php if ($error !== ''): ?>
           <p class="panel-message panel-message-error"><?= escape($error) ?></p>
         <?php else: ?>
-          <p class="panel-message"><small>Log in to your PhotoStash</small></p>
+          <p class="panel-message"><small><?= isset($_GET['deleted']) ? 'Your account has been deleted.' : 'Log in to your PhotoStash' ?></small></p>
         <?php endif; ?>
 
         <div class="panel-rows">
@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </main>
 
   <footer class="bar bar-bottom">
-    <span class="bar-hint">Photos · Movies · Voice notes</span>
+    <span class="bar-hint">Photos | Movies | Voice notes</span>
   </footer>
 
 </body>
