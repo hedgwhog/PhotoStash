@@ -20,6 +20,9 @@ const shutterLabel = document.getElementById('shutterLabel');
 
 const MAX_VIDEO_SIZE = 1920; // longest width for videos
 const REVIEW_SECONDS = 2;
+const VIDEO_BITRATE = 2500000; // 19MB per minute
+const AUDIO_BITRATE = 128000; // sound of videos
+const VOICE_BITRATE = 96000; // 0.7MB per minute
 
 const MODES = ['photo', 'video', 'audio'];
 const MODE_LABEL = { photo: 'Photo', video: 'Movie', audio: 'Voice memo' };
@@ -36,6 +39,7 @@ cameraVideo.playsInline = true;
 // Recording
 let recorder = null;
 let recordedChunks = [];
+let recordingUpload = null;
 let recordingStart = 0;
 let recordingThumbnail = null;
 let recordingTimer = null;
@@ -229,7 +233,6 @@ function makeChoiceRow(action, name, index) {
   return row;
 }
 
-// Highlight the active choice; Overlay opens on the data-default row
 function markCurrent(rows, index) {
   for (const row of rows.children) {
     const isCurrent = Number(row.dataset.index) === index;
@@ -378,12 +381,24 @@ async function startRecording() {
   }
 
   const mimeType = preferredTypes.find((type) => MediaRecorder.isTypeSupported(type));
-  recorder = new MediaRecorder(recordStream, mimeType ? { mimeType } : {});
+  // Fixed bitrates: phones pick 8-12 Mbps on their own, which makes uploads and playback slow
+  const options = mode === 'video'
+    ? { videoBitsPerSecond: VIDEO_BITRATE, audioBitsPerSecond: AUDIO_BITRATE }
+    : { audioBitsPerSecond: VOICE_BITRATE };
+  if (mimeType) {
+    options.mimeType = mimeType;
+  }
+  recorder = new MediaRecorder(recordStream, options);
   recordedChunks = [];
+
+  // Upload while recording
+  recordingUpload = new ChunkedUpload();
+  const upload = recordingUpload;
 
   recorder.addEventListener('dataavailable', (event) => {
     if (event.data.size > 0) {
       recordedChunks.push(event.data);
+      upload.append(event.data);
     }
   });
   recorder.addEventListener('stop', finishRecording);
@@ -417,10 +432,12 @@ function finishRecording() {
     lastModified: Date.now(),
   });
 
+  const upload = recordingUpload;
   recorder = null;
   recordedChunks = [];
+  recordingUpload = null;
   updateLabels();
-  handleCapture(file, recordingThumbnail);
+  handleCapture(file, recordingThumbnail, upload);
 }
 
 function updateRecTime() {
@@ -435,14 +452,16 @@ function extensionFor(type) {
   return extensions[type] || 'webm';
 }
 
-async function handleCapture(file, thumbnail) {
+// data send through with chunk upload
+async function handleCapture(file, thumbnail, upload) {
   lastFile = file;
   const fields = { style: file.type.startsWith('audio/') ? '' : styleSelect.value };
+  const progress = (percent) => showNotice('Saving... ' + percent + '%', 0);
 
-  showNotice('Saving... 0%', 0);
-  const result = await uploadFile(file, fields, (percent) => {
-    showNotice('Saving... ' + percent + '%', 0);
-  }, thumbnail);
+  showNotice('Saving...', 0);
+  const result = upload
+    ? await upload.finish(uploadFields(file, fields), thumbnail, progress)
+    : await uploadFile(file, fields, progress, thumbnail);
 
   showNotice(result.error ? 'Not saved: ' + result.error : 'Saved', result.error ? 6 : 2);
 }

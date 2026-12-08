@@ -1,58 +1,174 @@
-async function uploadFile(file, extraFields, onProgress, thumbnail) {
-  if (!thumbnail) {
-    thumbnail = await createThumbnail(file);
+class ChunkedUpload {
+  constructor() {
+    this.parts = []; // Blobs added so far
+    this.total = 0; // bytes added so far
+    this.received = 0; // bytes the server has confirmed
+    this.finishing = false;
+    this.failed = null; // error text
+    this.request = null; // XMLHttpRequest in flight
+    this.onProgress = () => {};
+    this.waiters = [];
+    this.started = this.send({ action: 'start' }).then((result) => {
+      if (result.error) {
+        throw new Error(result.error);
+      }
+      this.token = result.token;
+      this.chunkSize = result.chunkSize;
+    });
+    this.started.catch((error) => this.fail(error.message));
+    this.pumping = this.started.then(() => this.pump()).catch(() => {});
   }
 
-  const formData = new FormData();
-  formData.append('csrf', document.querySelector('meta[name="csrf-token"]').content);
-  formData.append('modified', file.lastModified);
-
-  for (const [name, value] of Object.entries(extraFields)) {
-    formData.append(name, value);
+  append(blob) {
+    this.parts.push(blob);
+    this.total += blob.size;
+    this.wake();
   }
 
-  if (thumbnail) {
-    formData.append('thumb', thumbnail, 'thumb.jpg');
-  }
-  formData.append('file', file);
+  async finish(fields, thumbnail, onProgress) {
+    this.finishing = true;
+    this.onProgress = onProgress || (() => {});
+    this.wake();
+    await this.pumping;
+    if (this.failed) {
+      return { error: this.failed, cancelled: this.failed === 'Cancelled' };
+    }
 
-  return sendWithProgress(formData, onProgress);
+    const result = await this.send({ action: 'finish', token: this.token, size: this.total, ...fields }, thumbnail);
+    return result.retry ? { error: 'Network error' } : result;
+  }
+
+  cancel() {
+    this.fail('Cancelled');
+    if (this.request) {
+      this.request.abort();
+    }
+    if (this.token) {
+      this.send({ action: 'cancel', token: this.token });
+    }
+  }
+
+  fail(message) {
+    if (!this.failed) {
+      this.failed = message;
+    }
+    this.wake();
+  }
+
+  wake() {
+    this.waiters.splice(0).forEach((resolve) => resolve());
+  }
+
+  async pump() {
+    let tries = 0;
+    while (!this.failed) {
+      const waiting = this.total - this.received;
+      // If recoridng, wait for minimum 256KB
+      if (waiting === 0 || (!this.finishing && waiting < 256 * 1024)) {
+        if (this.finishing && waiting === 0) {
+          return;
+        }
+        await new Promise((resolve) => this.waiters.push(resolve));
+        continue;
+      }
+
+      const end = Math.min(this.total, this.received + this.chunkSize);
+      const piece = new Blob(this.parts).slice(this.received, end);
+      const result = await this.send({ action: 'chunk', token: this.token, offset: this.received }, null, piece);
+
+      if (result.retry) {
+        tries++;
+        if (tries > 6) {
+          this.fail('Network error');
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, Math.min(15, 2 ** tries) * 1000));
+        continue;
+      }
+      if (result.error) {
+        this.fail(result.error);
+        return;
+      }
+      tries = 0;
+      this.received = result.received;
+      this.onProgress(Math.round(this.received / Math.max(1, this.total) * 100));
+    }
+  }
+
+  send(fields, thumbnail, chunk) {
+    const formData = new FormData();
+    formData.append('csrf', document.querySelector('meta[name="csrf-token"]').content);
+    for (const [name, value] of Object.entries(fields)) {
+      formData.append(name, value);
+    }
+    if (thumbnail) {
+      formData.append('thumb', thumbnail, 'thumb.jpg');
+    }
+    if (chunk) {
+      formData.append('chunk', chunk, 'chunk');
+    }
+
+    return new Promise((resolve) => {
+      const request = new XMLHttpRequest();
+      this.request = request;
+      request.open('POST', 'upload.php');
+      request.addEventListener('loadend', () => { this.request = null; });
+      request.addEventListener('abort', () => resolve({ error: 'Cancelled' }));
+      request.addEventListener('error', () => resolve({ retry: true }));
+      request.addEventListener('timeout', () => resolve({ retry: true }));
+
+      if (chunk) {
+        request.upload.addEventListener('progress', (event) => {
+          if (event.lengthComputable && this.finishing) {
+            const sent = this.received + event.loaded / event.total * chunk.size;
+            this.onProgress(Math.round(sent / Math.max(1, this.total) * 100));
+          }
+        });
+      }
+
+      request.addEventListener('load', () => {
+        if (request.status >= 500 || request.status === 0) {
+          resolve({ retry: true });
+          return;
+        }
+        try {
+          resolve(JSON.parse(request.responseText));
+        } catch (error) {
+          resolve({ retry: true }); // host error
+        }
+      });
+
+      request.send(formData);
+    });
+  }
 }
 
 let activeUpload = null;
 
-function cancelUpload() {
-  if (activeUpload) {
-    activeUpload.abort();
+// Upload whole file
+async function uploadFile(file, extraFields, onProgress, thumbnail) {
+  if (!thumbnail) {
+    thumbnail = await createThumbnail(file);
   }
+  const upload = new ChunkedUpload();
+  activeUpload = upload;
+  upload.append(file);
+
+  const result = await upload.finish(uploadFields(file, extraFields), thumbnail, onProgress);
+  if (activeUpload === upload) {
+    activeUpload = null;
+  }
+  return result;
 }
 
-function sendWithProgress(formData, onProgress) {
-  return new Promise((resolve) => {
-    const request = new XMLHttpRequest();
-    activeUpload = request;
-    request.open('POST', 'upload.php');
-    request.addEventListener('loadend', () => { activeUpload = null; });
-    request.addEventListener('abort', () => resolve({ error: 'Cancelled', cancelled: true }));
+function uploadFields(file, extraFields) {
+  return { name: file.name, type: file.type, modified: file.lastModified, ...extraFields };
+}
 
-    request.upload.addEventListener('progress', (event) => {
-      if (event.lengthComputable) {
-        onProgress(Math.round(event.loaded / event.total * 100));
-      }
-    });
-
-    request.addEventListener('load', () => {
-      try {
-        resolve(JSON.parse(request.responseText));
-      } catch (error) {
-        resolve({ error: 'Server error' });
-      }
-    });
-
-    request.addEventListener('error', () => resolve({ error: 'Network error' }));
-
-    request.send(formData);
-  });
+function cancelUpload() {
+  if (activeUpload) {
+    activeUpload.cancel();
+  }
 }
 
 async function createThumbnail(file) {
@@ -118,7 +234,7 @@ function drawSmallJpeg(picture) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
 }
 
-// Phones save through the share sheet (Photos/Gallery)
+// Phones save through the share sheet
 function isPhone() {
   return window.matchMedia('(pointer: coarse)').matches;
 }
