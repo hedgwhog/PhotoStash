@@ -485,6 +485,9 @@ body[data-view=index] .player {
   flex: none;
   font-variant-numeric: tabular-nums;
 }
+.time.is-loading {
+  animation: blink 1s steps(2, start) infinite;
+}
 
 .progress {
   flex: 1;

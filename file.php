@@ -25,6 +25,10 @@ if (!$item || !is_file($path)) {
 }
 
 $fileSize = filesize($path);
+$isPlayback = in_array($item['kind'], ['video', 'audio'], true) && !isset($_GET['thumb']) && !isset($_GET['download']);
+if ($isPlayback) {
+    header('Cache-Control: private, max-age=3600');
+}
 
 header('Content-Type: ' . $mimeType);
 header('Accept-Ranges: bytes');
