@@ -207,9 +207,9 @@ function show(index) {
     }
     video.addEventListener('loadedmetadata', () => {
       details.resolution = video.videoWidth + 'x' + video.videoHeight;
-      details.length = formatTime(video.duration);
       updateSpecs();
     });
+    showLengthOf(video);
     watchMedia(video);
     video.src = url;
     mediaContainer.replaceChildren(video);
@@ -218,10 +218,7 @@ function show(index) {
     // Audio
     const audio = document.createElement('audio');
     audio.preload = 'metadata';
-    audio.addEventListener('loadedmetadata', () => {
-      details.length = formatTime(audio.duration);
-      updateSpecs();
-    });
+    showLengthOf(audio);
     watchMedia(audio);
     audio.src = url;
     mediaContainer.replaceChildren(audio);
@@ -400,8 +397,34 @@ function currentMedia() {
   return view === 'single' ? mediaContainer.querySelector('video, audio') : null;
 }
 
+// length in file data
+function showLengthOf(media) {
+  const update = () => {
+    if (isFinite(media.duration) && items[current] && mediaContainer.contains(media)) {
+      details.length = formatTime(media.duration);
+      updateSpecs();
+    }
+  };
+  media.addEventListener('loadedmetadata', update);
+  media.addEventListener('durationchange', update);
+
+  // loads in voice notes
+  media.addEventListener('loadedmetadata', () => {
+    if (media.duration !== Infinity) {
+      return;
+    }
+    media.addEventListener('durationchange', function backToStart() {
+      if (isFinite(media.duration)) {
+        media.removeEventListener('durationchange', backToStart);
+        media.currentTime = 0;
+      }
+    });
+    media.currentTime = 1e101;
+  });
+}
+
 function watchMedia(media) {
-  for (const name of ['play', 'pause', 'timeupdate', 'loadedmetadata', 'ended']) {
+  for (const name of ['play', 'pause', 'timeupdate', 'loadedmetadata', 'durationchange', 'ended']) {
     media.addEventListener(name, updatePlayer);
   }
 }
@@ -435,14 +458,17 @@ function updatePlayer() {
   playButton.setAttribute('aria-label', isPlaying ? 'Pause' : 'Play');
   single.classList.toggle('is-playing', isPlaying);
 
-  const duration = media && isFinite(media.duration) ? media.duration : 0;
-  const time = media ? media.currentTime : 0;
+  // If length is unknown: "--:--"
+  const loading = Boolean(media) && !isFinite(media.duration);
+  const duration = media && !loading ? media.duration : 0;
+  const time = media && !loading ? media.currentTime : 0;
 
   progress.max = duration;
   progress.value = time;
   progress.style.setProperty('--progress', (duration ? time / duration * 100 : 0) + '%');
   timeLeft.textContent = formatTime(time);
-  timeRight.textContent = formatTime(duration);
+  timeRight.textContent = loading ? '--:--' : formatTime(duration);
+  timeRight.classList.toggle('is-loading', loading);
 }
 
 progress.addEventListener('input', () => {
@@ -505,7 +531,7 @@ function openInfo() {
     ['Type', KIND_LABEL[item.kind] + ' ' + item.ext],
     ['Size', item.size],
     ['Resolution', details.resolution],
-    ['Length', details.length],
+    ['Length', details.length || (item.kind === 'photo' ? '' : 'Loading...')],
     ['Added', item.date + ' ' + item.time],
     ['Created', item.created],
     ['Source', item.source === 'camera' ? 'Camera' + (item.style ? ' · ' + item.style : '') : 'Transferred'],
