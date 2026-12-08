@@ -30,8 +30,6 @@ function userStorageDir($userId)
     $query = $db->prepare('SELECT username FROM users WHERE id = ?');
     $query->execute([$userId]);
     $username = (string)$query->fetchColumn();
-
-    // Old accounts can have any username, so keep only safe characters
     $label = preg_replace('/[^a-z0-9_.]/', '_', $username);
     $prefix = sprintf('%04d', $userId);
     $folder = $storageDir . '/' . $prefix . ($label !== '' ? ' (' . $label . ')' : '');
@@ -41,7 +39,7 @@ function userStorageDir($userId)
 
         if ($existing) {
             if (!@rename($existing[0], $folder)) {
-                $folder = $existing[0]; // couldn't rename: keep using the old name
+                $folder = $existing[0]; // failed rename, so keep old.
             }
         } else {
             mkdir($folder, 0700, true);
@@ -57,7 +55,7 @@ function mediaPath($item)
 
 $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 
-// Security headers for every page and file
+// Security headers
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; " . "img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; " . "manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 header('X-Frame-Options: DENY'); // frame blocking for older browsers
 header('Referrer-Policy: no-referrer');
@@ -152,8 +150,24 @@ function redirect($url)
 
 function logIn($userId)
 {
-    session_regenerate_id(true); // prevent session id 
+    global $db;
+
+    session_regenerate_id(true); // prevent session id
     $_SESSION['user_id'] = (int)$userId;
+
+    // Remember account session
+    $query = $db->prepare('SELECT session_version FROM users WHERE id = ?');
+    $query->execute([(int)$userId]);
+    $_SESSION['session_version'] = (int)$query->fetchColumn();
+}
+
+// Log out every device except this one (when passward changes or the user says: "Logout all devices"
+function logOutOtherDevices($userId)
+{
+    global $db;
+
+    $db->prepare('UPDATE users SET session_version = session_version + 1 WHERE id = ?')->execute([(int)$userId]);
+    logIn($userId); // the device gets a new session
 }
 
 function requireLogin()
@@ -164,9 +178,12 @@ function requireLogin()
         redirect('login.php');
     }
 
-    $query = $db->prepare('SELECT 1 FROM users WHERE id = ?');
+    $query = $db->prepare('SELECT session_version FROM users WHERE id = ?');
     $query->execute([(int)$_SESSION['user_id']]);
-    if (!$query->fetchColumn()) {
+    $version = $query->fetchColumn();
+
+    // account deleted
+    if ($version === false || (int)$version !== (int)($_SESSION['session_version'] ?? 0)) {
         $_SESSION = [];
         session_regenerate_id(true);
         redirect('login.php');
@@ -303,6 +320,7 @@ function settingsPanels($back)
         . '<h2 class="panel-head"><button type="button" class="panel-back" data-overlay-back aria-label="Back to Menu">' . icon('back') . 'Settings</button></h2>'
         . '<div class="panel-rows">'
         . '<button type="button" class="row" data-submenu="menuTheme" data-setting="theme" data-key="1" data-default><span class="row-num">1</span>' . icon('theme') . 'Theme<span class="row-value"><span data-theme-value>Ocean</span></span></button>'
+        . '<button type="button" class="row" data-submenu="menuAccount" data-key="2"><span class="row-num">2</span>' . icon('user') . 'Account<span class="row-value">' . escape(currentUsername()) . '</span></button>'
         . '</div>'
         . '<p class="panel-hint"><span>▲▼ Select</span><span>◀▶ Change</span><span class="desktop-only">Esc Back</span><span class="phone-only">Tap title: Back</span></p>'
         . '</section>';
@@ -316,5 +334,140 @@ function settingsPanels($back)
             . '<span class="row-num">' . $number++ . '</span>'
             . '<span class="theme-swatch" data-theme="' . escape($key) . '"></span>' . escape($label) . '</button>';
     }
-    return $html . '</div>' . $hint . '</section>';
+    return $html . '</div>' . $hint . '</section>' . accountPanels();
+}
+
+function currentUsername()
+{
+    global $db;
+    $query = $db->prepare('SELECT username FROM users WHERE id = ?');
+    $query->execute([(int)($_SESSION['user_id'] ?? 0)]);
+    return (string)$query->fetchColumn();
+}
+
+// account
+function accountPanels()
+{
+    global $db, $config;
+    $userId = (int)($_SESSION['user_id'] ?? 0);
+
+    $query = $db->prepare('SELECT username, created_at FROM users WHERE id = ?');
+    $query->execute([$userId]);
+    $user = $query->fetch();
+
+    $stats = $db->prepare('SELECT COUNT(*) AS files, COALESCE(SUM(size_bytes), 0) AS bytes FROM media WHERE user_id = ?');
+    $stats->execute([$userId]);
+    $stats = $stats->fetch();
+
+    // result of the last action in account.
+    $state = $_SESSION['account'] ?? [];
+    unset($_SESSION['account']);
+    $open = $state['panel'] ?? '';
+    $error = $state['error'] ?? '';
+    $message = $state['message'] ?? '';
+
+    $onLoad = function ($panel) use ($open) {
+        return $panel === $open ? ' data-open-on-load' : '';
+    };
+    $errorFor = function ($panel) use ($open, $error) {
+        return ($panel === $open && $error !== '') ? '<p class="panel-message panel-message-error">' . escape($error) . '</p>' : '';
+    };
+
+    // Where account.php sends you back to
+    $page = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'camera.php' ? 'camera' : 'index';
+    $hidden = fieldCsrf()
+        . '<input type="hidden" name="return" value="' . $page . '">'
+        . '<input type="hidden" name="type" value="' . escape((string)($_GET['type'] ?? 'all')) . '">';
+
+    $back = function ($title) {
+        return '<h2 class="panel-head"><button type="button" class="panel-back" data-overlay-back aria-label="Back">' . icon('back') . escape($title) . '</button></h2>';
+    };
+    $buttons = function ($label) {
+        return '<div class="panel-buttons">'
+            . '<button type="submit" class="row button" data-default>' . escape($label) . '</button>'
+            . '<button type="button" class="row button" data-overlay-back>Cancel</button></div>';
+    };
+    $hint = '<p class="panel-hint"><span>▲▼ Select</span><span>● OK</span><span class="desktop-only">Esc Back</span><span class="phone-only">Tap title: Back</span></p>';
+
+    ob_start();
+    ?>
+      <section class="panel" id="menuAccount" data-back="menuSettings"<?= $onLoad('menuAccount') ?> hidden>
+        <?= $back('Account') ?>
+        <dl class="info-list">
+          <dt>Username</dt><dd><?= escape($user['username'] ?? '') ?></dd>
+          <dt>Member since</dt><dd><?= escape(!empty($user['created_at']) ? date('Y.m.d', strtotime($user['created_at'])) : '-') ?></dd>
+          <dt>Storage</dt><dd><?= escape(formatBytes((int)$stats['bytes']) . ' of ' . formatBytes($config['storage_quota'])) ?></dd>
+          <dt>Files</dt><dd><?= (int)$stats['files'] ?></dd>
+        </dl>
+        <?php if ($open === 'menuAccount' && $message !== ''): ?>
+          <div class="panel-message"><?= icon('ok') ?><p><?= escape($message) ?></p></div>
+        <?php endif; ?>
+        <div class="panel-rows">
+          <button type="button" class="row" data-submenu="dialogAccountUsername" data-key="1" data-default><span class="row-num">1</span><?= icon('rename') ?>Change username</button>
+          <button type="button" class="row" data-submenu="dialogAccountPassword" data-key="2"><span class="row-num">2</span><?= icon('settings') ?>Change password</button>
+          <button type="button" class="row" data-submenu="dialogAccountDevices" data-key="3"><span class="row-num">3</span><?= icon('logout') ?>Log out other devices</button>
+          <hr>
+          <button type="button" class="row" data-submenu="dialogAccountDelete" data-key="4"><span class="row-num">4</span><?= icon('delete') ?>Delete account</button>
+        </div>
+        <?= $hint ?>
+      </section>
+
+      <section class="panel panel-dialog" id="dialogAccountUsername" data-back="menuAccount"<?= $onLoad('dialogAccountUsername') ?> hidden>
+        <?= $back('Change username') ?>
+        <form class="panel-form" method="post" action="account.php">
+          <?= $hidden ?>
+          <input type="hidden" name="action" value="username">
+          <input class="field" name="username" type="text" placeholder="New username (a-z 0-9 _ .)" value="<?= escape($state['username'] ?? ($user['username'] ?? '')) ?>" minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-label="New username" data-focus>
+          <input class="field" name="current" type="password" placeholder="Current password" autocomplete="current-password" required aria-label="Current password">
+          <?= $errorFor('dialogAccountUsername') ?>
+          <?= $buttons('Save') ?>
+        </form>
+      </section>
+
+      <section class="panel panel-dialog" id="dialogAccountPassword" data-back="menuAccount"<?= $onLoad('dialogAccountPassword') ?> hidden>
+        <?= $back('Change password') ?>
+        <form class="panel-form" method="post" action="account.php">
+          <?= $hidden ?>
+          <input type="hidden" name="action" value="password">
+          <input class="field" name="current" type="password" placeholder="Current password" autocomplete="current-password" required aria-label="Current password" data-focus>
+          <input class="field" name="password" type="password" placeholder="New password" minlength="8" maxlength="72" autocomplete="new-password" required aria-label="New password">
+          <input class="field" name="confirm" type="password" placeholder="Confirm new password" minlength="8" maxlength="72" autocomplete="new-password" required aria-label="Confirm new password">
+          <?= $errorFor('dialogAccountPassword') ?: '<div class="panel-message"><p><small>' . escape(passwordHintText()) . '</small></p></div>' ?>
+          <?= $buttons('Save') ?>
+        </form>
+      </section>
+
+      <section class="panel panel-dialog" id="dialogAccountDevices" data-back="menuAccount" hidden>
+        <?= $back('Log out devices') ?>
+        <form method="post" action="account.php">
+          <?= $hidden ?>
+          <input type="hidden" name="action" value="devices">
+          <div class="panel-message"><?= icon('logout', 'x2') ?><p>Log out every other device?<small>This device stays logged in.</small></p></div>
+          <?= $buttons('Log out') ?>
+        </form>
+      </section>
+
+      <section class="panel panel-dialog" id="dialogAccountDelete" data-back="menuAccount"<?= $onLoad('dialogAccountDelete') ?> hidden>
+        <?= $back('Delete account') ?>
+        <form class="panel-form" method="post" action="account.php">
+          <?= $hidden ?>
+          <input type="hidden" name="action" value="delete">
+          <div class="panel-message"><?= icon('warn', 'x2') ?><p>Delete your account and all <?= (int)$stats['files'] ?> files?<small>This cannot be undone.</small></p></div>
+          <input class="field" name="current" type="password" placeholder="Current password" autocomplete="current-password" required aria-label="Current password" data-focus>
+          <input class="field" name="confirm" type="text" placeholder='Type "confirm"' autocomplete="off" autocapitalize="none" spellcheck="false" required aria-label="Type confirm">
+          <?= $errorFor('dialogAccountDelete') ?>
+          <?= $buttons('Delete') ?>
+        </form>
+      </section>
+    <?php
+    return ob_get_clean();
+}
+
+// passoword rules
+function passwordHintText()
+{
+    if (!defined('passwordHint')) {
+        require_once __DIR__ . '/rules.php';
+    }
+    return passwordHint;
 }

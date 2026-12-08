@@ -34,8 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
-        $insert = $db->prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)');
-        $insert->execute([$username, $passwordHash]);
+        $insert = $db->prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)');
+        $insert->execute([$username, $passwordHash, date('Y-m-d H:i:s')]);
 
         logIn($db->lastInsertId());
         redirect('index.php');
@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </main>
 
   <footer class="bar bar-bottom">
-    <span class="bar-hint">Photos · Movies · Voice notes</span>
+    <span class="bar-hint">Photos | Movies | Voice notes</span>
   </footer>
 
 </body>
